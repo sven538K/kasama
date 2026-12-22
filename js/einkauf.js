@@ -1,10 +1,10 @@
 import * as sp from './speicher.js';
 import * as l from './logik.js';
-import { KATEGORIEN } from './daten.js';
+import { KATEGORIEN, REGALE, PRODUKTE } from './daten.js';
 import { esc, heute, datumKurz, wannText, euro, dauer, ich, name, punkt, icon, wahl, leer, haken, aktion, zettel, hinweis } from './ui.js';
-import { melde } from './abgleich.js';
+import { melde, vergiss } from './abgleich.js';
 
-let ansicht = 'liste', sortierung = sp.geraet.get('sortierung', 'tour'), suche = '';
+let ansicht = 'liste', sortierung = sp.geraet.get('sortierung', 'tour');
 
 const laeden = () => sp.alle('laden');
 const orte = () => sp.alle('ort').sort((a, b) => (a.reihe ?? 50) - (b.reihe ?? 50));
@@ -36,20 +36,11 @@ export const leerKarten = liste => liste.map(({ p, s }) => `<li class="leerbald"
   <div class="paar"><button class="knopf" data-a="neu" data-id="${esc(p.id)}">Auf die Liste</button><button class="knopf still" data-a="reicht-noch" data-id="${esc(p.id)}">Reicht noch</button></div></li>`).join('');
 
 /* ---------- Ansichten ---------- */
-function knoepfe() {
-  const q = l.slug(suche), drauf = new Set(offeneArtikel().map(a => a.produkt)), alle = sp.alle('produkt');
-  const treffer = q ? alle.filter(p => l.slug(p.name).includes(q) || p.marken?.some(m => l.slug(m).includes(q))).slice(0, 12) : l.schnellwahl(alle, kaeufe(), heute(), 40).filter(p => !drauf.has(p.id)).slice(0, drauf.size ? 9 : 14);
-  const genau = alle.some(p => l.slug(p.name) === q);
-  return `${q && !genau ? `<button class="chip neu" data-a="neu-name">${icon('plus')}${esc(suche)}</button>` : ''}${treffer.map(p => `<button class="chip ${drauf.has(p.id) ? 'drauf' : ''}" data-a="neu" data-id="${esc(p.id)}">${esc(p.name)}${drauf.has(p.id) ? '<span class="nur-lesen">, steht schon drauf</span>' : ''}</button>`).join('')}`;
-}
-export const knoepfeNeu = () => { const k = document.getElementById('knoepfe'); if (k) k.innerHTML = knoepfe(); };
-export const sucheSetzen = s => { suche = s; knoepfeNeu(); };
-
 function liste() {
   const offen = offeneArtikel(), bald = baldLeer();
   const fertig = sp.alle('artikel').filter(a => a.erledigt === heute());
   let koerper;
-  if (!offen.length) koerper = leer('Die Liste ist leer. Tipp oben an, was ihr braucht.');
+  if (!offen.length) koerper = leer('Die Liste ist leer.');
   else if (sortierung === 'tour') {
     const { touren, rest } = plan(offen);
     koerper = touren.map((t, i) => `<section class="tour"><header><h2>${icon('ort')}${esc(t.name)}</h2><p>${t.laeden.length > 1 ? `${t.anzahl} Sachen in ${t.laeden.length} Läden, eine Fahrt` : t.anzahl === 1 ? '1 Sache' : `${t.anzahl} Sachen`}</p></header>
@@ -59,11 +50,9 @@ function liste() {
     const s = [...offen].sort(l.nachDringlichkeit(heute()));
     koerper = l.STUFEN.map((t, i) => { const g = s.filter(a => l.dringlichkeit(a, heute()) === i); return g.length ? `<section class="stufe stufe-${i}"><h2>${t}</h2><ul>${g.map(a => artikelZeile(a)).join('')}</ul></section>` : ''; }).join('');
   }
-  return `<div class="schreibzeile"><input id="suche" type="search" enterkeyhint="done" autocomplete="off" placeholder="Was fehlt?" aria-label="Produkt suchen oder neu aufschreiben" value="${esc(suche)}"></div>
-    <div class="chips" id="knoepfe">${knoepfe()}</div>
-    ${bald.length ? `<section class="klebezettel"><h2>Wird bald leer</h2><ul>${leerKarten(bald)}</ul></section>` : ''}
+  return `<button class="knopf stark dazu" data-a="auswahl">${icon('plus')}Hinzufügen</button>
     ${offen.length ? `<div class="umschalter" role="group" aria-label="Liste ordnen"><button data-a="sortieren" data-id="tour" aria-pressed="${sortierung === 'tour'}">Nach Tour</button><button data-a="sortieren" data-id="prio" aria-pressed="${sortierung === 'prio'}">Nach Dringlichkeit</button></div>` : ''}
-    ${koerper}${fertig.length ? `<section class="erledigt"><h2>Heute gekauft</h2><ul>${fertig.map(a => artikelZeile(a)).join('')}</ul></section>` : ''}`;
+    ${koerper}${bald.length ? `<section class="klebezettel"><h2>Wird bald leer</h2><ul>${leerKarten(bald)}</ul></section>` : ''}${fertig.length ? `<section class="erledigt"><h2>Heute gekauft</h2><ul>${fertig.map(a => artikelZeile(a)).join('')}</ul></section>` : ''}`;
 }
 
 const preisZeile = a => `<li class="angebot"><div><b>${esc(a.titel)}</b><span>${esc([a.menge, a.liter ? euro(a.liter) + ' je Liter' : ''].filter(Boolean).join(', '))}</span></div>
@@ -137,7 +126,7 @@ function tourHinweis(p, laden) {
 }
 
 export function artikelWeg(id) {
-  const alt = sp.loesche('artikel', id);
+  const alt = sp.loesche('artikel', id); vergiss(id);
   if (alt) hinweis(`${alt.name} ist von der Liste`, () => sp.setze('artikel', alt));
 }
 function artikelZettel(p, a = null) {
@@ -164,14 +153,13 @@ function artikelZettel(p, a = null) {
       const im = laden && sp.hol('laden', laden)?.sortiment;
       if (im?.length && !sp.hol('produkt', p.id) && w.kat === p.kat && !im.includes(w.kat)) w.kat = im[0];
       const { id, ...rest } = sp.hol('produkt', p.id) || p;
-      // Die letzte Marke steht beim nächsten Mal schon da, frühere kommen als Vorschlag.
+      // Laden und Marke gelten auch beim nächsten Mal, die Menge nur für diesen Einkauf. Frühere Marken kommen als Vorschlag.
       const marke = w.marke.trim(), marken = [...new Set([marke, ...(rest.marken || [])])].filter(Boolean).slice(0, 8);
-      sp.setze('produkt', { ...rest, laden, kat: w.kat, menge: w.menge, marke, marken }, p.id);
+      sp.setze('produkt', { ...rest, laden, kat: w.kat, marke, marken }, p.id);
       // Gleiches Produkt doppelt? Dann den vorhandenen Eintrag anpassen.
       const da = a || offeneArtikel().find(x => x.produkt === p.id);
       const neu = { ...da, produkt: p.id, name: p.name, kat: w.kat, laden, marke, menge: w.menge, wann: bis || null, wichtig: Boolean(w.wichtig), von: da?.von || ich(), erledigt: null };
       const aid = sp.setze('artikel', neu, da?.id);
-      suche = ''; zeichne();
       hinweis(da ? `${p.name} geändert` : `${p.name} steht auf der Liste`);
       const eilig = bis && bis <= h;
       if (!da || neu.wann !== da.wann || neu.laden !== da.laden || neu.wichtig !== da.wichtig || marke !== (da.marke || '')) melde({
@@ -181,14 +169,70 @@ function artikelZettel(p, a = null) {
     },
   });
 }
-aktion('neu', el => { const p = sp.hol('produkt', el.dataset.id); if (p) artikelZettel(p, offeneArtikel().find(a => a.produkt === p.id) || null); });
-export function neuAusSuche() {
-  const n = suche.trim().slice(0, 60); if (!n) return;
-  const id = 'p-' + (l.slug(n) || sp.neueId()), da = sp.hol('produkt', id);
-  const limo = l.LIMOS.some(m => m.nur.test(l.slug(n)));
-  artikelZettel(da || { id, name: n[0].toUpperCase() + n.slice(1), kat: limo ? 'getraenke' : 'lebensmittel', laden: null });
+
+/* ---------- Schnell hinzufügen: ein Tipp, fertig ---------- */
+// Laden und Marke kommen vom letzten Mal, die Menge nur bei Vorräten mit üblicher Menge. Genaueres trägt man bei Bedarf in der Liste nach.
+function schnellDazu(p) {
+  const da = offeneArtikel().find(a => a.produkt === p.id); if (da) return da.id;
+  const id = sp.setze('artikel', { produkt: p.id, name: p.name, kat: p.kat, laden: p.laden || null, marke: p.marke || '', menge: p.menge || '', wann: null, wichtig: false, von: ich(), erledigt: null });
+  melde({ titel: `${name(ich())}: ${p.name}`, text: [p.marke, p.menge, p.laden ? ladenName(p.laden) : 'egal wo'].filter(Boolean).join(', '), dringend: false, tag: id, tab: 'einkauf' });
+  return id;
 }
-aktion('neu-name', neuAusSuche);
+aktion('neu', el => { const p = sp.hol('produkt', el.dataset.id); if (!p) return; const id = schnellDazu(p); hinweis(`${p.name} steht auf der Liste`, () => { sp.loesche('artikel', id); vergiss(id); }); });
+
+const regalVon = new Map(PRODUKTE.map(p => [p.id, p.regal]));
+const reihe = new Map(PRODUKTE.map((p, i) => [p.id, i]));
+const sortiertNachRegal = ps => ps.sort((a, b) => (reihe.get(a.id) ?? 999) - (reihe.get(b.id) ?? 999));
+const regal = p => p.regal || regalVon.get(p.id) || (REGALE[p.kat] ? p.kat : 'eigene');
+aktion('auswahl', () => {
+  let suche = '', neu = new Set();
+  const entfernt = new Map(); // Versehentlich abgewählt? Nochmal tippen holt den Eintrag samt Angaben zurück.
+  const chip = (p, drauf) => `<button type="button" class="chip" data-p="${esc(p.id)}" aria-pressed="${drauf.has(p.id)}">${esc(p.name)}</button>`;
+  const treffer = q => sp.alle('produkt').filter(p => l.slug(p.name).includes(q) || p.marken?.some(m => l.slug(m).includes(q)))
+    .sort((a, b) => l.slug(b.name).startsWith(q) - l.slug(a.name).startsWith(q)).slice(0, 24);
+  const inhalt = () => {
+    const alle = sortiertNachRegal(sp.alle('produkt')), drauf = new Set(offeneArtikel().map(a => a.produkt)), q = l.slug(suche);
+    const chips = ps => `<div class="chips">${ps.map(p => chip(p, drauf)).join('')}</div>`;
+    if (suche.trim()) return `<div class="chips">${treffer(q).map(p => chip(p, drauf)).join('')}${alle.some(p => l.slug(p.name) === q) ? '' : `<button type="button" class="chip neu" data-neu>${esc(suche.trim())} neu anlegen</button>`}</div>`;
+    const gekauft = new Set(kaeufe().map(k => k.produkt)), oft = l.schnellwahl(alle.filter(p => gekauft.has(p.id)), kaeufe(), heute(), 9);
+    return [['Kauft ihr oft', oft], ['Eigene', alle.filter(p => regal(p) === 'eigene')], ...Object.entries(REGALE).map(([k, t]) => [t, alle.filter(p => regal(p) === k)])]
+      .filter(([, ps]) => ps.length).map(([t, ps]) => `<section><h3>${t}</h3>${chips(ps)}</section>`).join('');
+  };
+  zettel({ titel: 'Was braucht ihr?', knopf: 'Fertig', speichern: () => {},
+    inhalt: `<div class="auswahl"><div class="suchzeile"><input type="search" id="suche" enterkeyhint="done" autocomplete="off" placeholder="Suchen oder neu aufschreiben" aria-label="Suchen oder neu aufschreiben" maxlength="60"></div><div id="regale">${inhalt()}</div></div>` });
+  const d = document.getElementById('zettel'), feld = d.querySelector('#suche'), regale = d.querySelector('#regale'), fertig = d.querySelector('button[value=ok]');
+  const zeig = () => {
+    const drauf = new Set(offeneArtikel().map(a => a.produkt));
+    regale.querySelectorAll('[data-p]').forEach(k => k.setAttribute('aria-pressed', drauf.has(k.dataset.p)));
+    const n = [...neu].filter(id => drauf.has(id)).length; fertig.textContent = n ? `Fertig, ${n} neu` : 'Fertig';
+  };
+  const dazu = p => {
+    const alt = entfernt.get(p.id);
+    if (alt) { sp.setze('artikel', alt); entfernt.delete(p.id); } else { schnellDazu(p); neu.add(p.id); }
+  };
+  const leeren = () => { feld.value = suche = ''; regale.innerHTML = inhalt(); };
+  const anlegen = () => {
+    const n = suche.trim(), q = l.slug(n); if (!n) return;
+    const ts = treffer(q), da = ts.find(p => l.slug(p.name) === q) || (ts.length === 1 ? ts[0] : null);
+    let p = da;
+    if (!p) {
+      const limo = l.LIMOS.some(m => m.nur.test(q)), id = 'p-' + (q || sp.neueId());
+      sp.setze('produkt', { name: n[0].toUpperCase() + n.slice(1), kat: limo ? 'getraenke' : 'lebensmittel', laden: null }, id); p = sp.hol('produkt', id);
+    }
+    if (!offeneArtikel().some(a => a.produkt === p.id)) dazu(p);
+    leeren(); zeig();
+  };
+  feld.addEventListener('input', () => { suche = feld.value; regale.innerHTML = inhalt(); d.querySelector('.zettel-inhalt').scrollTop = 0; });
+  feld.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); anlegen(); } });
+  regale.addEventListener('click', e => {
+    if (e.target.closest('[data-neu]')) { anlegen(); return; }
+    const p = sp.hol('produkt', e.target.closest('[data-p]')?.dataset.p); if (!p) return;
+    const drauf = offeneArtikel().filter(a => a.produkt === p.id);
+    if (drauf.length) drauf.forEach(a => { if (!neu.has(p.id)) entfernt.set(p.id, a); sp.loesche('artikel', a.id); vergiss(a.id); }); else dazu(p);
+    if (suche) leeren();
+    zeig();
+  });
+});
 aktion('artikel-auf', el => { const a = sp.hol('artikel', el.dataset.id); if (a) artikelZettel(sp.hol('produkt', a.produkt) || { id: a.produkt, name: a.name, kat: a.kat }, a); });
 aktion('artikel-ab', el => {
   const a = sp.hol('artikel', el.dataset.id); if (!a) return;

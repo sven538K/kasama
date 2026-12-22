@@ -127,6 +127,11 @@ export function melde(m) {
   sp.geraet.set('meldungen', [...alt, { ...m, id: sp.neueId(), von: sp.geraet.get('ich'), zeit: Date.now() }]);
   clearTimeout(bald); bald = setTimeout(abgleichen, m.dringend ? 0 : SAMMELN + 200);
 }
+// Doch nicht gebraucht: Was noch nicht verschickt ist, geht gar nicht erst raus.
+export function vergiss(tag) {
+  const alle = sp.geraet.get('meldungen', []), rest = alle.filter(m => m.tag !== tag);
+  if (rest.length !== alle.length) sp.geraet.set('meldungen', rest.length ? rest : null);
+}
 async function meldungenSenden() {
   const jetzt = Date.now(), alle = sp.geraet.get('meldungen', []);
   // Nachrichten, die länger als 6 Stunden offline lagen, wären nur noch verwirrend.

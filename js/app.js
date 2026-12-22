@@ -23,12 +23,10 @@ function zeichne() {
   if (einst.brauchtEinrichtung()) { if (!blatt.querySelector('form')?.contains(document.activeElement)) blatt.innerHTML = einst.willkommen(); register.innerHTML = ''; return; }
   const eilig = einkauf.offeneArtikel().filter(a => dringlichkeit(a, heute()) === 0).length;
   register.innerHTML = Object.entries(TABS).map(([k, [t]]) => `<a href="#${k}" class="reiter r-${k}" ${k === tab ? 'aria-current="page"' : ''}><span>${esc(t || name('k'))}</span>${k === 'einkauf' && eilig ? `<b aria-label="${eilig} heute nötig">${eilig}</b>` : ''}</a>`).join('');
-  const tippt = document.activeElement?.id === 'suche', stelle = tippt ? document.activeElement.selectionStart : 0;
   blatt.innerHTML = `<button class="rund einst" data-a="einstellungen" aria-label="Einstellungen">${icon('zahnrad')}</button>${TABS[tab][1]()}`;
   fuelle(blatt);
-  if (tippt) { const s = document.getElementById('suche'); s?.focus(); s?.setSelectionRange(stelle, stelle); }
 }
-const wechsle = () => { const neu = ausHash(); if (neu !== tab) { tab = neu; einkauf.sucheSetzen(''); zeichne(); blatt.scrollTop = 0; blatt.focus({ preventScroll: true }); } };
+const wechsle = () => { const neu = ausHash(); if (neu !== tab) { tab = neu; zeichne(); blatt.scrollTop = 0; blatt.focus({ preventScroll: true }); } };
 [einkauf, kal, einst].forEach(m => m.verbinde(zeichne));
 wischen(blatt, einkauf.artikelWeg);
 aktion('tab', el => { location.hash = el.dataset.id; });
@@ -38,8 +36,6 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   aktionen[el.dataset.a]?.(el, e);
 });
-blatt.addEventListener('input', e => { if (e.target.id === 'suche') einkauf.sucheSetzen(e.target.value); });
-blatt.addEventListener('keydown', e => { if (e.target.id === 'suche' && e.key === 'Enter') { e.preventDefault(); einkauf.neuAusSuche(); } });
 blatt.addEventListener('submit', async e => {
   const art = e.target.dataset.f; if (!art) return; e.preventDefault();
   const fehler = e.target.querySelector('.fehler'), k = e.submitter; k.disabled = true; k.focus(); document.activeElement.blur();

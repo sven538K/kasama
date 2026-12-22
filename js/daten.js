@@ -1,3 +1,4 @@
+import { slug } from './logik.js';
 // Startwerte. Alles davon lässt sich in der App ändern; Änderungen überdecken diese Werte.
 const markt = ['lebensmittel', 'getraenke', 'haushalt', 'drogerie'];
 const drogerie = ['drogerie', 'haushalt', 'kind'];
@@ -41,14 +42,24 @@ export const LAEDEN = [
   L('thalia', 'Thalia', ['weserpark'], []),
 ];
 
-const P = (id, name, kat, extra = {}) => ({ id: 'p-' + id, name, kat, laden: null, start: true, ...extra });
+// Regale der Schnellauswahl, in dieser Reihenfolge.
+export const REGALE = {
+  obst: 'Obst und Gemüse', kuehl: 'Kühlregal', brot: 'Brot und Frühstück', fleisch: 'Fleisch und Fisch', vorrat: 'Kochen und Vorrat',
+  tk: 'Tiefkühl', suess: 'Süßes und Snacks', getraenke: 'Getränke', drogerie: 'Drogerie', haushalt: 'Haushalt', kind: 'Kind', asia: 'Asia-Laden',
+};
+const R = (regal, kat, namen) => namen.map(n => ({ id: 'p-' + slug(n), name: n, kat, regal, laden: null }));
 export const PRODUKTE = [
-  P('zwiebeln', 'Zwiebeln', 'lebensmittel'), P('milch', 'Milch', 'lebensmittel'),
-  P('eier', 'Eier', 'lebensmittel'), P('brot', 'Brot', 'lebensmittel'),
-  P('bananen', 'Bananen', 'lebensmittel'), P('butter', 'Butter', 'lebensmittel'),
-  P('knoblauch', 'Knoblauch', 'lebensmittel'), P('tomaten', 'Tomaten', 'lebensmittel'),
-  P('cola', 'Cola', 'getraenke', { start: false }), P('wasser', 'Wasser', 'getraenke'),
-  P('toilettenpapier', 'Toilettenpapier', 'haushalt', { vorrat: true }),
-  P('waschmittel', 'Waschmittel', 'haushalt', { vorrat: true }),
-  P('reis', 'Reis', 'asia', { vorrat: true, menge: '18 kg', laden: 'laden-goasia', intervall: 60 }),
+  ...R('obst', 'lebensmittel', ['Zwiebeln', 'Knoblauch', 'Tomaten', 'Gurke', 'Paprika', 'Kartoffeln', 'Möhren', 'Salat', 'Brokkoli', 'Zucchini', 'Champignons', 'Ingwer', 'Bananen', 'Äpfel', 'Birnen', 'Weintrauben', 'Mandarinen', 'Zitronen', 'Beeren']),
+  ...R('kuehl', 'lebensmittel', ['Milch', 'Eier', 'Butter', 'Käse', 'Joghurt', 'Quark', 'Sahne', 'Frischkäse', 'Mozzarella']),
+  ...R('brot', 'lebensmittel', ['Brot', 'Brötchen', 'Toast', 'Müsli', 'Marmelade', 'Nutella', 'Honig', 'Kaffee', 'Tee']),
+  ...R('fleisch', 'lebensmittel', ['Hähnchen', 'Hackfleisch', 'Rindfleisch', 'Schweinefleisch', 'Wurst', 'Schinken', 'Fisch', 'Garnelen']),
+  ...R('vorrat', 'lebensmittel', ['Nudeln', 'Mehl', 'Zucker', 'Salz', 'Öl', 'Essig', 'Tomatensoße', 'Thunfisch', 'Mais', 'Ketchup']),
+  ...R('tk', 'lebensmittel', ['Pizza', 'Pommes', 'Fischstäbchen', 'TK-Gemüse', 'Eis']),
+  ...R('suess', 'lebensmittel', ['Schokolade', 'Kekse', 'Chips', 'Gummibärchen', 'Nüsse']),
+  ...R('getraenke', 'getraenke', ['Wasser', 'Saft', 'Cola', 'Bier']),
+  ...R('drogerie', 'drogerie', ['Zahnpasta', 'Shampoo', 'Duschgel', 'Seife', 'Deo', 'Taschentücher']),
+  ...R('haushalt', 'haushalt', ['Toilettenpapier', 'Küchenrolle', 'Waschmittel', 'Spülmittel', 'Müllbeutel', 'Schwämme', 'Alufolie']).map(p => /^(Toil|Wasch)/.test(p.name) ? { ...p, vorrat: true } : p),
+  ...R('kind', 'kind', ['Windeln', 'Feuchttücher', 'Pflaster']),
+  { id: 'p-reis', name: 'Reis', kat: 'asia', regal: 'asia', vorrat: true, menge: '18 kg', laden: 'laden-goasia', intervall: 60 },
+  ...R('asia', 'asia', ['Sojasoße', 'Fischsoße', 'Kokosmilch', 'Reisnudeln', 'Pak Choi']),
 ];

@@ -59,7 +59,6 @@ h3 { font: 600 .9rem/1.3 var(--text); color: var(--blei); margin: 16px 0 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 15px; border-radius: 22px; background: color-mix(in srgb, var(--tab) 50%, var(--papier)); color: var(--tinte); text-decoration: none; font-weight: 550; }
 .chip:active { background: var(--tab); } .chip.neu { background: var(--primaer); color: var(--auf-primaer); }
-.chip.drauf { background: none; box-shadow: inset 0 0 0 1px var(--rand); color: var(--blei); } .chip.drauf::before { content: '✓'; }
 .leer { padding: 34px 0; color: var(--blei); }
 
 /* Gelb heißt immer: guter Preis */
@@ -70,7 +69,7 @@ mark, .marker { background: var(--angebot); color: var(--tinte); font-weight: 65
 .unterreiter button { min-height: 44px; color: var(--blei); font-weight: 550; margin-bottom: -1px; border-bottom: 2px solid transparent; } .unterreiter button[aria-pressed=true] { color: var(--tinte); border-color: var(--tinte); font-weight: 650; }
 .umschalter { --R: 14px; --d: 4px; display: flex; width: fit-content; padding: var(--d); margin: 34px 0 -10px; background: var(--tisch); }
 .umschalter button { min-height: 38px; padding: 0 13px; border-radius: var(--innen); font-weight: 550; font-size: .92rem; color: var(--blei); } .umschalter button[aria-pressed=true] { background: var(--papier); color: var(--tinte); box-shadow: 0 1px 2px #1b183022; }
-.schreibzeile input { width: 100%; height: 52px; border: 0; border-radius: 14px; background: var(--tisch); font-size: 1.1rem; margin-bottom: 14px; padding: 0 16px; appearance: none; } .schreibzeile input::placeholder { color: var(--blei); opacity: 1; }
+.suchzeile input { width: 100%; height: 52px; border: 0; border-radius: 14px; background: var(--tisch); font-size: 1.1rem; padding: 0 16px; appearance: none; } .suchzeile input::placeholder { color: var(--blei); opacity: 1; }
 .tour header p { color: var(--blei); font-size: .92rem; } .ort > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
 .posten { display: flex; align-items: flex-start; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--linie); }
 [data-wisch] { touch-action: pan-y; } .wischt { position: relative; overflow: clip; user-select: none; -webkit-user-select: none; }
@@ -140,3 +139,11 @@ select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .update { position: fixed; z-index: 6; bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 32px); padding: 6px 6px 6px 18px; border-radius: 16px; background: var(--tinte); color: var(--papier); } .update button { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--primaer); color: var(--auf-primaer); font-weight: 650; } body:has(> .update) .hinweis { bottom: calc(86px + env(safe-area-inset-bottom)); } body:has(> .update) .hinweis:not(.da) { transform: translate(-50%, 160px); }
+/* Schnellauswahl */
+.dazu { width: 100%; min-height: 52px; justify-content: center; margin-bottom: 16px; }
+.zettel:has(.auswahl) form { height: 92dvh; } .zettel:has(.auswahl) .zettel-inhalt { flex: 1; align-content: start; } .auswahl { grid-column: 1 / -1 !important; min-width: 0; }
+.suchzeile { position: sticky; top: -12px; z-index: 1; background: var(--papier); padding: 0 0 10px; } .auswahl section { margin-top: 18px; } .auswahl section:first-child { margin-top: 6px; } .zettel .auswahl h3 { margin-bottom: 8px; }
+.auswahl .chip { background: none; box-shadow: inset 0 0 0 1px var(--rand); padding-left: 12px; } .auswahl .chip::before { content: '+'; width: 1em; text-align: center; color: var(--blei); }
+.auswahl .chip[aria-pressed=true] { background: var(--tab); box-shadow: inset 0 0 0 1.5px var(--tinte); } .auswahl .chip[aria-pressed=true]::before { content: '✓'; color: inherit; }
+.auswahl .chip.neu { background: var(--primaer); box-shadow: none; } .auswahl .chip.neu::before { color: inherit; }
+.dazu + .umschalter { margin-top: 0; } .umschalter + .tour, .umschalter + .stufe { margin-top: 32px !important; }
