@@ -3,7 +3,7 @@ import * as l from './logik.js';
 import { esc, heute, tagName, datumLang, datumKurz, wannText, ich, name, familie, punkt, icon, wahl, leer, haken, aktion, zettel, hinweis, fotoReihe, fotoFeld, fotoText, fotosAus } from './ui.js';
 import { offeneArtikel, artikelZeile, baldLeer, leerKarten } from './einkauf.js';
 import { verwerfe } from './fotos.js';
-import { melde } from './abgleich.js';
+import { melde, zustand } from './abgleich.js';
 
 let zeichne = () => {}, vergangen = false;
 export const verbinde = f => { zeichne = f; };
@@ -133,7 +133,10 @@ export const start = () => {
   const eilig = offeneArtikel().filter(a => l.dringlichkeit(a, h) <= 1).sort(l.nachDringlichkeit(h));
   const tun = sortiert(sp.alle('aufgabe').filter(a => !a.erledigt && l.dringlichkeit(a, h) <= 2 && (!a.wer || a.wer === ich())));
   const bald = baldLeer(), rest = offeneArtikel().length - eilig.length;
+  // Ohne Mitteilungen bekommt niemand etwas mit. Darum steht das ganz oben, bis es an ist oder jemand ablehnt.
+  const push = zustand.verbunden && zustand.push === 'aus' && !sp.geraet.get('push-nicht');
   return `<h1>Woche <small>${datumLang(h)} bis ${datumLang(ende)}</small></h1>
+    ${push ? `<section class="klebezettel"><h2>Mitteilungen einschalten?</h2><p>Dann meldet sich Kasama, wenn ${esc(name(ich() === 'a' ? 'b' : 'a'))} etwas einträgt, morgens mit dem, was heute ansteht, und abends mit dem für morgen.</p><div class="paar"><button class="knopf stark" data-a="push-ein">Einschalten</button><button class="knopf still" data-a="push-nicht">Nicht jetzt</button></div></section>` : ''}
     ${eilig.length ? `<section><h2>Bitte mitbringen</h2><ul>${eilig.map(a => artikelZeile(a)).join('')}</ul></section>` : ''}
     ${t[0]?.tag === h ? '' : `<section class="tag"><h2>Heute <small>${datumLang(h)}</small></h2><p>${t.length ? 'Nichts geplant.' : 'Die ganze Woche ist noch frei.'}</p></section>`}${nachTagen(t)}
     ${tun.length ? `<section><h2>Für dich zu tun</h2><ul>${tun.map(aufgabeZeile).join('')}</ul></section>` : ''}

@@ -6,7 +6,7 @@ Im Code stehen keine Namen und keine Einträge. Die liegen nur auf euren Handys 
 ## So funktioniert es
 - Dieses Repository ist öffentlich und enthält nur die App. Adresse: https://sven538k.github.io/kasama/
 - Eure Einträge und Fotos liegen im **privaten** Repository `kasama-daten`. Beide Handys lesen und schreiben dort mit demselben Schlüssel.
-- Neue Einträge lösen dort eine GitHub Action aus, die das andere Handy benachrichtigt. Morgens kommt eine Übersicht.
+- Neue Einträge lösen dort eine GitHub Action aus, die das andere Handy benachrichtigt. Morgens kommt, was heute ansteht, abends das für morgen.
 
 ## 1. Schlüssel erstellen
 1. [Neuen Schlüssel anlegen](https://github.com/settings/personal-access-tokens/new) (GitHub: Settings > Developer settings > Fine-grained tokens).
@@ -19,13 +19,13 @@ Im Code stehen keine Namen und keine Einträge. Die liegen nur auf euren Handys 
 1. In **Safari** https://sven538k.github.io/kasama/ öffnen, Teilen > **Zum Home-Bildschirm**, danach nur noch von dort starten.
 2. Eure Namen eintragen.
 3. Einstellungen (oben rechts) > **Handys verbinden**, Schlüssel einfügen.
-4. Einstellungen > **Mitteilungen einschalten**.
+4. Auf der Seite Woche bei "Mitteilungen einschalten?" auf **Einschalten** tippen und erlauben. Zur Kontrolle kommt nach etwa einer Minute eine Probe.
 
 ## 3. Zweites iPhone
 1. Auf dem ersten Handy Einstellungen > **Schlüssel kopieren** und direkt weitergeben, am besten per AirDrop.
 2. Auf dem zweiten Handy die App genauso auf den Home-Bildschirm legen und öffnen.
 3. **Ich habe schon einen Schlüssel** antippen, einfügen und den eigenen Namen wählen.
-4. Einstellungen > **Mitteilungen einschalten**.
+4. Auf der Seite Woche bei "Mitteilungen einschalten?" auf **Einschalten** tippen und erlauben. Zur Kontrolle kommt nach etwa einer Minute eine Probe.
 
 ## Gut zu wissen
 - Wer den Schlüssel hat, kann alles in `kasama-daten` lesen und ändern. Handy verloren? Schlüssel auf GitHub löschen, neuen anlegen, in den Einstellungen eintragen.

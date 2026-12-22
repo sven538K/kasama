@@ -1,9 +1,10 @@
 # Liegt im privaten Repository unter .github/workflows/. Diese Datei hier ist die Vorlage.
-name: Morgens erinnern
+name: Morgens und abends erinnern
 on:
   workflow_dispatch:
   schedule:
-    - cron: '7 5 * * *'
+    - cron: '7 5 * * *'   # 6 Uhr, im Sommer 7 Uhr
+    - cron: '7 17 * * *'  # 18 Uhr, im Sommer 19 Uhr
 permissions: { contents: read }
 jobs:
   erinnern:

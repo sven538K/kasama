@@ -66,6 +66,12 @@ test('Nachrichten: Dringendes sofort, anderes gesammelt, nie doppelt', async () 
   await b(`ab.melde({titel:'Eins',tag:'1'}); ab.melde({titel:'Zwei',tag:'2'}); ab.melde({titel:'Zwei neu',tag:'2'});` + sync); assert.equal(liste().length, 1);
   await b(`document.visibilityState='hidden';` + sync + sync + `document.visibilityState='visible';`); assert.deepEqual(liste().map(m => m.titel), ['Heute noch: Zwiebeln', 'Eins', 'Zwei neu']);
 });
+test('Handy anmelden: einmal eintragen, danach nichts mehr schreiben', async () => {
+  const abo = `ab.merkeAbo({endpoint:'https://x/1',keys:{}})`, abos = () => JSON.parse(dateien.get('abos.json')).liste;
+  await a('await ' + abo); assert.deepEqual(abos().map(x => x.wer), ['a']);
+  const c = commits; await a('await ' + abo); assert.equal(commits, c);
+  await b('await ' + abo); assert.deepEqual(abos().map(x => x.wer), ['b']);
+});
 test('Fotos hin, her und weg', async () => {
   await a(`const s=(await new Promise(r=>{const q=indexedDB.open();q.onsuccess=()=>r(q.result)})).transaction().objectStore(); s.put({id:'f1',bytes:new Blob(['bild']),gesendet:false});` + sync);
   assert.equal(dateien.get('fotos/f1.jpg').toString(), 'bild'); assert.equal(await b(`return (await fo.hole('f1')).text()`), 'bild'); assert.equal(await b(`return await fo.hole('gibtsnicht')`), null);

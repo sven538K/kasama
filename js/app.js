@@ -50,7 +50,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 let gewarnt = false;
 addEventListener('abgleich', () => { if (zustand.abgelehnt && !gewarnt) { gewarnt = true; hinweis('Euer Schlüssel ist abgelaufen. Trag in den Einstellungen einen neuen ein.', null, 12000); } });
-sp.beiAenderung(zeichne);
+sp.beiAenderung(zeichne); addEventListener('mitteilungen', zeichne);
 zettelStarten(); zeichne(); starten();
 import('./abgleich.js').then(a => { if (!a.eingerichtet) raeumeAuf().catch(() => {}); });
 navigator.storage?.persist?.();

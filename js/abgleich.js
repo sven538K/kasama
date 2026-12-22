@@ -6,7 +6,7 @@ import * as fotos from './fotos.js';
 
 export const eingerichtet = Boolean(DATEN_REPO);
 let schluessel = sp.geraet.get('schluessel'), marke = null;
-export const zustand = { verbunden: Boolean(schluessel), laeuft: false, fehler: null, abgelehnt: false, zuletzt: null };
+export const zustand = { verbunden: Boolean(schluessel), laeuft: false, fehler: null, abgelehnt: false, zuletzt: null, push: null /* 'an', 'aus' oder 'geht nicht' */ };
 
 /* ---------- Dateien im Repository ---------- */
 const b64 = b => { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
@@ -55,6 +55,7 @@ export async function verbinden(neu) {
   sp.alleOffen();
   await abgleichen();
   if (zustand.fehler) throw new Error(zustand.fehler);
+  pushPruefen();
 }
 export async function trennen() {
   await pushAus().catch(() => {});
@@ -150,20 +151,31 @@ async function meldungenSenden() {
 const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), c => c.charCodeAt(0));
 export const pushMoeglich = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 export const pushAn = async () => pushMoeglich() && Notification.permission === 'granted' && Boolean(await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription());
-const abos = aendern => bearbeite('abos.json', d => JSON.stringify({ liste: aendern(d.liste ?? []) }, null, 1));
+// Steht schon alles richtig da, wird nichts geschrieben.
+const abos = aendern => bearbeite('abos.json', d => { const alt = d.liste ?? [], neu = aendern(alt); return JSON.stringify(neu) === JSON.stringify(alt) ? null : JSON.stringify({ liste: neu }, null, 1); });
 export async function pushEin() {
   if (!pushMoeglich()) throw new Error('Auf dem iPhone geht das nur, wenn Kasama auf dem Home-Bildschirm liegt und von dort geöffnet wird.');
   if (await Notification.requestPermission() !== 'granted') throw new Error('Mitteilungen sind für Kasama ausgeschaltet. Du kannst sie in den Einstellungen des Handys erlauben.');
   const reg = await navigator.serviceWorker.ready;
   const abo = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(VAPID_PUBLIC) });
   await merkeAbo(abo.toJSON());
+  setzePush('an'); probe();
 }
-export const merkeAbo = abo => abos(l => [...l.filter(x => x.abo.endpoint !== abo.endpoint), { wer: sp.geraet.get('ich'), abo }]);
+export const merkeAbo = abo => abos(l => { const neu = { wer: sp.geraet.get('ich'), abo }, i = l.findIndex(x => x.abo.endpoint === abo.endpoint); return i < 0 ? [...l, neu] : l.with(i, neu); });
+// Eine Nachricht an die eigene Person, damit man sieht, dass es klappt.
+export const probe = () => melde({ titel: 'Mitteilungen sind an', text: 'So sieht es aus, wenn etwas Neues ansteht.', tag: 'probe', tab: 'heute', dringend: true, an: sp.geraet.get('ich') });
+const setzePush = p => { if (zustand.push === p) return; zustand.push = p; dispatchEvent(new Event('mitteilungen')); };
+/* Beim Öffnen: Ist dieses Handy wirklich angemeldet? Fehlt es in der Liste, trägt es sich wieder ein. */
+export async function pushPruefen() {
+  const an = await pushAn().catch(() => false);
+  setzePush(!pushMoeglich() ? 'geht nicht' : an ? 'an' : 'aus');
+  if (an) await pushZuordnen().catch(() => {});
+}
 export async function pushAus() {
   const abo = await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription();
   if (!abo) return;
   if (schluessel) await abos(l => l.filter(x => x.abo.endpoint !== abo.endpoint));
-  await abo.unsubscribe();
+  await abo.unsubscribe(); setzePush('aus');
 }
 /* Handy hat den Besitzer gewechselt: Mitteilungen müssen an die richtige Person gehen. */
 export async function pushZuordnen() {
@@ -179,5 +191,5 @@ export function starten() {
   document.addEventListener('visibilitychange', abgleichen);
   setInterval(() => document.visibilityState === 'visible' && abgleichen(), 20000);
   navigator.serviceWorker?.addEventListener('message', e => e.data === 'neu' && abgleichen());
-  abgleichen();
+  abgleichen(); pushPruefen();
 }

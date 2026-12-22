@@ -28,7 +28,7 @@ aktion('einstellungen', async () => {
   zettel({ titel: 'Einstellungen',
     inhalt: `<div class="zwei">${namenFelder(familie(), 'ab')}</div>${namenFelder(familie(), 'k')}<div class="gruppe" role="group"><span class="legende">Dieses Handy gehört</span>${wahl('ich', [['a', name('a'), 'wer-a'], ['b', name('b'), 'wer-b']], ich())}</div>
       <section><h3>Gemeinsame Liste</h3>${z.fehler ? `<p class="fehler">${esc(z.fehler)}</p>` : `<p>${z.verbunden ? 'Verbunden.' : 'Einträge bleiben nur auf diesem Handy.'}${z.verbunden && sp.offen.size ? ` ${sp.offen.size} Einträge warten auf Netz.` : ''}</p>`}
-      <div class="paar">${z.verbunden ? `<button type="button" class="knopf" data-a="push">${an ? 'Mitteilungen ausschalten' : 'Mitteilungen einschalten'}</button><button type="button" class="knopf still" data-a="schluessel-kopieren">Schlüssel kopieren</button>${z.abgelehnt ? '<button type="button" class="knopf" data-a="verbinden">Neuen Schlüssel eintragen</button>' : ''}<button type="button" class="knopf still" data-a="trennen">Trennen</button>` : '<button type="button" class="knopf" data-a="verbinden">Handys verbinden</button>'}</div></section>
+      <div class="paar">${z.verbunden ? `<button type="button" class="knopf" data-a="push" ${an ? 'data-an="1"' : ''}>${an ? 'Mitteilungen ausschalten' : 'Mitteilungen einschalten'}</button>${an ? '<button type="button" class="knopf still" data-a="push-probe">Probe senden</button>' : ''}<button type="button" class="knopf still" data-a="schluessel-kopieren">Schlüssel kopieren</button>${z.abgelehnt ? '<button type="button" class="knopf" data-a="verbinden">Neuen Schlüssel eintragen</button>' : ''}<button type="button" class="knopf still" data-a="trennen">Trennen</button>` : '<button type="button" class="knopf" data-a="verbinden">Handys verbinden</button>'}</div></section>
       <section><h3>Sicherung</h3><p>Fotos sind in der Datei nicht enthalten.</p><div class="paar"><button type="button" class="knopf" data-a="sichern">Als Datei speichern</button><label class="knopf still">Datei einlesen<input type="file" accept="application/json,.json" class="nur-lesen" id="einlesen"></label></div></section>
       <section><h3>App</h3><button type="button" class="knopf" data-a="update-suchen">Nach Updates suchen</button></section>`,
     speichern: w => {
@@ -38,9 +38,22 @@ aktion('einstellungen', async () => {
     } });
 });
 aktion('push', async el => {
-  try { if (el.textContent.includes('aus')) { await ab.pushAus(); el.textContent = 'Mitteilungen einschalten'; } else { await ab.pushEin(); el.textContent = 'Mitteilungen ausschalten'; } }
-  catch (e) { const p = document.querySelector('#zettel form > .fehler'); p.textContent = e.message; p.hidden = false; }
+  el.disabled = true;
+  try {
+    if (el.dataset.an) { await ab.pushAus(); zettelZu(); hinweis('Mitteilungen sind aus'); }
+    else { await ab.pushEin(); zettelZu(); hinweis(UNTERWEGS, null, 8000); }
+  } catch (e) { const p = document.querySelector('#zettel form > .fehler'); p.textContent = e.message; p.hidden = false; }
+  el.disabled = false;
 });
+const UNTERWEGS = 'Eine Probe ist unterwegs, das dauert etwa eine Minute';
+aktion('push-probe', () => { ab.probe(); zettelZu(); hinweis(UNTERWEGS, null, 8000); });
+// Dasselbe von der Karte auf der Startseite aus.
+aktion('push-ein', async el => {
+  el.disabled = true;
+  try { await ab.pushEin(); hinweis(UNTERWEGS, null, 8000); } catch (e) { hinweis(e.message, null, 10000); }
+  el.disabled = false;
+});
+aktion('push-nicht', () => { sp.geraet.set('push-nicht', true); zeichne(); hinweis('Du findest sie jederzeit in den Einstellungen'); });
 aktion('trennen', async () => { await ab.trennen(); zettelZu(); zeichne(); hinweis('Dieses Handy ist getrennt. Die Einträge bleiben hier.'); });
 aktion('verbinden', () => zettel({ titel: 'Handys verbinden', knopf: 'Verbinden', inhalt: `${schluesselFeld}<p class="tipp">Den Schlüssel erstellst du auf GitHub. Auf dem anderen Handy trägst du danach denselben ein.</p>`,
   speichern: async w => { await ab.verbinden(w.schluessel); zeichne(); hinweis('Verbunden'); } }));
