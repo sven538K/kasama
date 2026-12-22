@@ -25,12 +25,12 @@ export const punkt = p => p ? `<span class="wer wer-${esc(p)}" title="${esc(name
 
 /* ---------- Bausteine ---------- */
 const I = {
-  plus: '<path d="M12 5v14M5 12h14"/>', zu: '<path d="M6 6l12 12M18 6L6 18"/>', zahnrad: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
+  filter: '<path d="M4 6h16M7 12h10M10 18h4"/>', plus: '<path d="M12 5v14M5 12h14"/>', zu: '<path d="M6 6l12 12M18 6L6 18"/>', zahnrad: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
   links: '<path d="M14 6l-6 6 6 6"/>', rechts: '<path d="M10 6l6 6-6 6"/>', stift: '<path d="M4 20l1-5L16 4l4 4L9 19z"/>', extern: '<path d="M14 5h5v5M19 5l-8 8M11 6H5v13h13v-6"/>', kamera: '<path d="M4 8h4l1.5-2.5h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.4"/>', ort: '<path d="M12 21s6-6 6-11a6 6 0 10-12 0c0 5 6 11 6 11z"/><circle cx="12" cy="10" r="2"/>',
 };
 export const icon = n => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 export const wahl = (feld, optionen, wert) => `<div class="wahl" role="radiogroup">${optionen.map(([v, t, k = '']) =>
-  `<label class="${k}"><input type="radio" name="${feld}" value="${esc(v)}" ${String(wert ?? '') === String(v) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
+  `<label ${k === 'mehr' ? 'hidden' : `class="${k}"`}><input type="radio" name="${feld}" value="${esc(v)}" ${String(wert ?? '') === String(v) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
 export const leer = (text, knopf = '') => `<div class="leer"><p>${text}</p>${knopf}</div>`;
 export const haken = (aktion, id, an, text) => `<button class="haken" role="checkbox" aria-checked="${an}" data-a="${aktion}" data-id="${esc(id)}" aria-label="${esc(text)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5L20 6"/></svg></button>`;
 

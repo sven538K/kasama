@@ -26,32 +26,40 @@ const deal = (a, nurLaden = null) => {
   const b = alle.find(x => x.laden === nurLaden) || alle[0];
   return `<button class="marker" data-a="angebote-zu" data-id="${esc(a.name)}">${esc(ladenName(b.laden))} ${euro(b.preis)}</button>`;
 };
-export function artikelZeile(a, { laden = true, imLaden = null } = {}) {
+export function artikelZeile(a, { laden = true, imLaden = null, egal = true } = {}) {
   const d = l.dringlichkeit(a, heute());
   return `<li class="posten ${a.erledigt ? 'fertig' : ''}" data-wisch="${esc(a.id)}">${haken('artikel-ab', a.id, Boolean(a.erledigt), `${a.name} gekauft`)}
     <div class="posten-text"><button class="posten-name" data-a="artikel-auf" data-id="${a.id}"><span class="strich">${esc(a.name)}</span>${a.marke || a.menge ? ` <small>${esc([a.marke, a.menge].filter(Boolean).join(', '))}</small>` : ''}</button>
-    ${a.erledigt ? '' : `<div class="klein">${a.wann ? `<span class="${d <= 1 ? 'eilig' : ''}">${wannText(a.wann)}</span>` : ''}${a.wichtig ? '<span class="eilig">wichtig</span>' : ''}${laden ? `<span>${esc(ladenName(a.laden))}</span>` : a.laden ? '' : '<span>egal wo</span>'}${deal(a, imLaden)}</div>`}</div>${punkt(a.von)}</li>`;
+    ${a.erledigt ? '' : `<div class="klein">${a.wann ? `<span class="${d <= 1 ? 'eilig' : ''}">${wannText(a.wann)}</span>` : ''}${a.wichtig ? '<span class="eilig">wichtig</span>' : ''}${a.laden ? (laden ? `<span>${esc(ladenName(a.laden))}</span>` : '') : egal ? '<span>egal wo</span>' : ''}${deal(a, imLaden)}</div>`}</div>${punkt(a.von)}</li>`;
 }
 export const leerKarten = liste => liste.map(({ p, s }) => `<li class="leerbald"><div><b>${esc(p.name)}</b><span>${leerText(s.rest)}, ihr kauft alle ${dauer(s.tage)}</span></div>
   <div class="paar"><button class="knopf" data-a="neu" data-id="${esc(p.id)}">Auf die Liste</button><button class="knopf still" data-a="reicht-noch" data-id="${esc(p.id)}">Reicht noch</button></div></li>`).join('');
 
 /* ---------- Ansichten ---------- */
+// Einen Ort zeigen wir nur, wenn etwas wirklich von dort kommen muss. Alles andere bleibt "egal wo".
+const markt = new Set(['lebensmittel', 'getraenke', 'haushalt', 'drogerie', 'sonstiges']);
+const mussHin = a => Boolean(a.laden) || (a.kat && !markt.has(a.kat));
+function touren(art) {
+  const p = plan(art), istFest = t => t.laeden.some(x => x.artikel.some(mussHin));
+  return { fest: p.touren.filter(istFest), egal: p.touren.filter(t => !istFest(t)).flatMap(t => t.laeden.flatMap(x => x.artikel)), rest: p.rest };
+}
 function liste() {
   const offen = offeneArtikel(), bald = baldLeer();
   const fertig = sp.alle('artikel').filter(a => a.erledigt === heute());
-  let koerper;
-  if (!offen.length) koerper = leer('Die Liste ist leer.');
-  else if (sortierung === 'tour') {
-    const { touren, rest } = plan(offen);
-    koerper = touren.map((t, i) => `<section class="tour"><header><h2>${icon('ort')}${esc(t.name)}</h2><p>${t.laeden.length > 1 ? `${t.anzahl} Sachen in ${t.laeden.length} Läden, eine Fahrt` : t.anzahl === 1 ? '1 Sache' : `${t.anzahl} Sachen`}</p></header>
-      ${t.laeden.map(x => `<h3>${esc(x.laden.name)}</h3><ul>${x.artikel.sort(l.nachDringlichkeit(heute())).map(a => artikelZeile(a, { laden: false, imLaden: x.laden.id })).join('')}</ul>`).join('')}</section>`).join('')
-      + (rest.length ? `<section class="tour"><header><h2>Ohne passenden Laden</h2></header><ul>${rest.map(a => artikelZeile(a)).join('')}</ul></section>` : '');
-  } else {
-    const s = [...offen].sort(l.nachDringlichkeit(heute()));
-    koerper = l.STUFEN.map((t, i) => { const g = s.filter(a => l.dringlichkeit(a, heute()) === i); return g.length ? `<section class="stufe stufe-${i}"><h2>${t}</h2><ul>${g.map(a => artikelZeile(a)).join('')}</ul></section>` : ''; }).join('');
-  }
+  const { fest, egal, rest } = touren(offen), stufen = new Set(offen.map(a => l.dringlichkeit(a, heute())));
+  // Umschalten lohnt nur, wenn beide Ansichten wirklich etwas anderes zeigen.
+  const beides = offen.length > 1 && fest.length > 0 && stufen.size > 1, nachTour = beides ? sortierung === 'tour' : fest.length > 0 || stufen.size < 2;
+  const zeilen = (as, o) => `<ul>${as.sort(l.nachDringlichkeit(heute())).map(a => artikelZeile(a, o)).join('')}</ul>`;
+  let koerper = '';
+  if (!offen.length) koerper = fertig.length ? '' : leer('Die Liste ist leer.');
+  else if (nachTour) {
+    koerper = (egal.length ? `<section>${fest.length || rest.length ? '<h2>Egal wo</h2>' : ''}${zeilen(egal, { laden: false, egal: false })}</section>` : '')
+      + fest.map(t => `<section class="tour"><header><h2>${icon('ort')}${esc(t.name)}</h2>${t.laeden.length > 1 ? `<p>${t.anzahl} Sachen in ${t.laeden.length} Läden, eine Fahrt</p>` : ''}</header>
+      ${t.laeden.map(x => `<h3>${esc(x.laden.name)}</h3>${zeilen(x.artikel, { laden: false, imLaden: x.laden.id })}`).join('')}</section>`).join('')
+      + (rest.length ? `<section class="tour"><header><h2>Ohne passenden Laden</h2></header>${zeilen(rest)}</section>` : '');
+  } else koerper = l.STUFEN.map((t, i) => { const g = offen.filter(a => l.dringlichkeit(a, heute()) === i); return g.length ? `<section class="stufe stufe-${i}"><h2>${t}</h2>${zeilen(g, { egal: false })}</section>` : ''; }).join('');
   return `<button class="knopf stark dazu" data-a="auswahl">${icon('plus')}Hinzufügen</button>
-    ${offen.length ? `<div class="umschalter" role="group" aria-label="Liste ordnen"><button data-a="sortieren" data-id="tour" aria-pressed="${sortierung === 'tour'}">Nach Tour</button><button data-a="sortieren" data-id="prio" aria-pressed="${sortierung === 'prio'}">Nach Dringlichkeit</button></div>` : ''}
+    ${beides ? `<div class="umschalter" role="group" aria-label="Liste ordnen"><button data-a="sortieren" data-id="tour" aria-pressed="${nachTour}">Nach Laden</button><button data-a="sortieren" data-id="prio" aria-pressed="${!nachTour}">Nach Dringlichkeit</button></div>` : ''}
     ${koerper}${bald.length ? `<section class="klebezettel"><h2>Wird bald leer</h2><ul>${leerKarten(bald)}</ul></section>` : ''}${fertig.length ? `<section class="erledigt"><h2>Heute gekauft</h2><ul>${fertig.map(a => artikelZeile(a)).join('')}</ul></section>` : ''}`;
 }
 
@@ -76,7 +84,7 @@ function preisSeite() {
     ${alle.length ? `<ul>${alle.map(preisZeile).join('')}</ul>` : ''}
     <button class="knopf" data-a="preis-neu">${icon('stift')}Preis eintragen</button>
     ${limoKarte()}
-    <section class="quellen"><h2>Prospekte ansehen</h2><p class="chips">${links.map(x => `<a class="chip" href="${esc(x.prospekt)}" target="_blank" rel="noopener noreferrer">${esc(x.name)}${icon('extern')}</a>`).join('')}</p></section>`;
+    <section class="quellen"><h2>Prospekte ansehen</h2><p class="chips">${links.map(x => `<a class="chip" href="${esc(x.prospekt)}" target="_blank" rel="noopener noreferrer">${esc(x.name)}</a>`).join('')}</p></section>`;
 }
 
 function vorratSeite() {
@@ -114,12 +122,12 @@ const ladenWahl = p => {
   return wahl('laden', [['', 'Egal wo'], ...vorn.map(x => [x.id, x.name]), ...mehr.map(x => [x.id, x.name, 'mehr'])], p.laden || '')
     .replace(/<\/div>$/, mehr.length ? '<button type="button" class="textknopf" data-a="mehr-laeden">Weitere</button></div>' : '</div>');
 };
-aktion('mehr-laeden', el => { el.closest('.wahl').classList.add('alle'); el.remove(); });
+aktion('mehr-laeden', el => { el.closest('.wahl').querySelectorAll('[hidden]').forEach(x => { x.hidden = false; }); el.remove(); });
 function tourHinweis(p, laden) {
   const andere = offeneArtikel().filter(a => a.produkt !== p.id);
   if (!andere.length) return '';
-  const { touren } = plan([...andere, { name: p.name, kat: p.kat, laden: laden || null, probe: true }]);
-  const t = touren.find(t => t.laeden.some(x => x.artikel.some(a => a.probe)));
+  const { fest } = touren([...andere, { name: p.name, kat: p.kat, laden: laden || null, probe: true }]);
+  const t = fest.find(t => t.laeden.some(x => x.artikel.some(a => a.probe)));
   if (!t || t.anzahl < 2) return '';
   const mit = t.laeden.flatMap(x => x.artikel.filter(a => !a.probe).map(a => `${a.name} (${x.laden.name})`));
   return `${icon('ort')}<span>Passt zu ${esc(t.name)}: dort holt ihr auch ${esc(mit.slice(0, 3).join(', '))}${mit.length > 3 ? ` und ${mit.length - 3} mehr` : ''}.</span>`;
@@ -185,7 +193,7 @@ const reihe = new Map(PRODUKTE.map((p, i) => [p.id, i]));
 const sortiertNachRegal = ps => ps.sort((a, b) => (reihe.get(a.id) ?? 999) - (reihe.get(b.id) ?? 999));
 const regal = p => p.regal || regalVon.get(p.id) || (REGALE[p.kat] ? p.kat : 'eigene');
 aktion('auswahl', () => {
-  let suche = '', neu = new Set();
+  let suche = '', neu = new Set(); const filter = new Set();
   const entfernt = new Map(); // Versehentlich abgewählt? Nochmal tippen holt den Eintrag samt Angaben zurück.
   const chip = (p, drauf) => `<button type="button" class="chip" data-p="${esc(p.id)}" aria-pressed="${drauf.has(p.id)}">${esc(p.name)}</button>`;
   const treffer = q => sp.alle('produkt').filter(p => l.slug(p.name).includes(q) || p.marken?.some(m => l.slug(m).includes(q)))
@@ -194,13 +202,31 @@ aktion('auswahl', () => {
     const alle = sortiertNachRegal(sp.alle('produkt')), drauf = new Set(offeneArtikel().map(a => a.produkt)), q = l.slug(suche);
     const chips = ps => `<div class="chips">${ps.map(p => chip(p, drauf)).join('')}</div>`;
     if (suche.trim()) return `<div class="chips">${treffer(q).map(p => chip(p, drauf)).join('')}${alle.some(p => l.slug(p.name) === q) ? '' : `<button type="button" class="chip neu" data-neu>${esc(suche.trim())} neu anlegen</button>`}</div>`;
-    const gekauft = new Set(kaeufe().map(k => k.produkt)), oft = l.schnellwahl(alle.filter(p => gekauft.has(p.id)), kaeufe(), heute(), 9);
-    return [['Kauft ihr oft', oft], ['Eigene', alle.filter(p => regal(p) === 'eigene')], ...Object.entries(REGALE).map(([k, t]) => [t, alle.filter(p => regal(p) === k)])]
-      .filter(([, ps]) => ps.length).map(([t, ps]) => `<section><h3>${t}</h3>${chips(ps)}</section>`).join('');
+    return faecher(alle).filter(([k]) => !filter.size || filter.has(k)).map(([, t, ps]) => `<section><h3>${t}</h3>${chips(ps)}</section>`).join('');
+  };
+  // Nur Gruppen, in denen etwas liegt. "Kauft ihr oft" erst, wenn es sich lohnt.
+  const faecher = alle => {
+    const gekauft = new Set(kaeufe().map(k => k.produkt)), oft = l.schnellwahl(alle.filter(p => gekauft.has(p.id)), kaeufe(), heute(), 12);
+    return [['oft', 'Kauft ihr oft', oft.length > 3 ? oft : []], ['eigene', 'Eigene', alle.filter(p => regal(p) === 'eigene')], ...Object.entries(REGALE).map(([k, t]) => [k, t, alle.filter(p => regal(p) === k)])]
+      .filter(x => x[2].length);
   };
   zettel({ titel: 'Was braucht ihr?', knopf: 'Fertig', speichern: () => {},
-    inhalt: `<div class="auswahl"><div class="suchzeile"><input type="search" id="suche" enterkeyhint="done" autocomplete="off" placeholder="Suchen oder neu aufschreiben" aria-label="Suchen oder neu aufschreiben" maxlength="60"></div><div id="regale">${inhalt()}</div></div>` });
+    inhalt: `<div class="auswahl"><div class="suchzeile"><input type="search" id="suche" enterkeyhint="done" autocomplete="off" placeholder="Suchen oder neu aufschreiben" aria-label="Suchen oder neu aufschreiben" maxlength="60"><button type="button" class="filterknopf" aria-label="Filter" aria-expanded="false" aria-controls="filter">${icon('filter')}<b hidden></b></button>
+      <div class="filter" id="filter" role="group" aria-label="Nur zeigen" hidden>${faecher(sortiertNachRegal(sp.alle('produkt'))).map(([k, t]) => `<label class="schalter"><input type="checkbox" value="${k}"><span>${t}</span></label>`).join('')}<button type="button" class="knopf still" data-alles disabled>Alles zeigen</button></div></div><div id="regale">${inhalt()}</div></div>` });
   const d = document.getElementById('zettel'), feld = d.querySelector('#suche'), regale = d.querySelector('#regale'), fertig = d.querySelector('button[value=ok]');
+  const auf = d.querySelector('.filterknopf'), liste = d.querySelector('#filter'), zahl = auf.querySelector('b');
+  const klappe = an => { liste.hidden = !an; auf.setAttribute('aria-expanded', an); };
+  auf.addEventListener('click', () => klappe(liste.hidden));
+  liste.addEventListener('click', e => { if (e.target.closest('[data-alles]')) { liste.querySelectorAll('input').forEach(x => { x.checked = false; }); filtern(); klappe(false); } });
+  liste.addEventListener('change', () => filtern());
+  // Tippen daneben schließt nur die Filter und wählt nicht aus Versehen etwas aus.
+  d.querySelector('form').addEventListener('click', e => { if (!liste.hidden && !e.target.closest('.filter, .filterknopf, [data-a=zettel-zu], footer')) { e.preventDefault(); e.stopPropagation(); klappe(false); } }, true);
+  const filtern = () => {
+    filter.clear(); liste.querySelectorAll(':checked').forEach(x => filter.add(x.value));
+    zahl.hidden = !filter.size; zahl.textContent = filter.size; liste.querySelector('[data-alles]').disabled = !filter.size;
+    auf.setAttribute('aria-label', filter.size ? `Filter, ${filter.size} aktiv` : 'Filter');
+    leeren(); d.querySelector('.zettel-inhalt').scrollTop = 0;
+  };
   const zeig = () => {
     const drauf = new Set(offeneArtikel().map(a => a.produkt));
     regale.querySelectorAll('[data-p]').forEach(k => k.setAttribute('aria-pressed', drauf.has(k.dataset.p)));
@@ -264,6 +290,18 @@ aktion('preis-neu', () => zettel({
   } }));
 aktion('preis-weg', el => { const alt = sp.loesche('preis', el.dataset.id); el.closest('li').remove(); if (alt) hinweis('Preis gelöscht', () => sp.setze('preis', alt)); });
 
+// Ein Kauf je Zeile, Tag und Menge direkt änderbar. Ohne name-Attribut, weil jede Änderung sofort gespeichert wird.
+const kaufZeile = x => `<li data-kauf="${esc(x.id)}"><input type="date" data-k="datum" max="${heute()}" value="${esc(x.datum)}" aria-label="Gekauft am"><input data-k="menge" maxlength="40" placeholder="Menge" value="${esc(x.menge || '')}" aria-label="Menge"><button type="button" class="rund" data-a="kauf-weg" data-id="${esc(x.id)}" aria-label="Kauf löschen">${icon('zu')}</button></li>`;
+aktion('kauf-dazu', el => {
+  const menge = el.form.elements.menge.value.trim(), id = sp.setze('kauf', { produkt: el.dataset.id, datum: heute(), menge });
+  const ul = el.closest('.gruppe').querySelector('.kaeufe'); ul.insertAdjacentHTML('afterbegin', kaufZeile(sp.hol('kauf', id)));
+});
+document.addEventListener('change', e => {
+  const k = e.target.dataset?.k, li = k && e.target.closest('[data-kauf]'); if (!li) return;
+  const alt = sp.hol('kauf', li.dataset.kauf), wert = e.target.value.trim(); if (!alt) return;
+  if (k === 'datum' && (!wert || wert > heute())) { e.target.value = alt.datum; return; }
+  sp.aendere('kauf', alt.id, { [k]: wert });
+});
 aktion('vorrat-auf', el => {
   const p = sp.hol('produkt', el.dataset.id), k = p ? kaeufe().filter(x => x.produkt === p.id).sort((a, b) => b.datum.localeCompare(a.datum)) : [];
   const t = p?.intervall, [zahl, einheit] = !t ? ['', 'w'] : t % 30 === 0 ? [t / 30, 'm'] : t % 7 === 0 ? [t / 7, 'w'] : [t, 't'];
@@ -272,9 +310,8 @@ aktion('vorrat-auf', el => {
     inhalt: `${p ? '' : '<label class="feld"><span>Was?</span><input name="name" required maxlength="60" autofocus placeholder="z. B. Spülmittel"></label>'}
       <label class="feld"><span>Übliche Menge</span><input name="menge" maxlength="40" placeholder="z. B. 18 kg" value="${esc(p?.menge || '')}"></label>
       <div class="gruppe" role="group"><span class="legende">Hält ungefähr</span><div class="zwei"><input name="zahl" type="number" min="1" max="365" inputmode="numeric" aria-label="Anzahl" value="${zahl}"><select name="einheit" aria-label="Einheit">${[['t', 'Tage'], ['w', 'Wochen'], ['m', 'Monate']].map(([v, n]) => `<option value="${v}" ${v === einheit ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
-      <label class="feld"><span>Gekauft am</span><input type="date" name="gekauft" max="${heute()}"></label>
-      <p class="tipp">Weißt du noch ältere Käufe? Trag sie nacheinander ein, dann lernt die App schneller.</p>
-      ${k.length ? `<div class="gruppe" role="group"><span class="legende">Bisherige Käufe</span><ul class="kaeufe">${k.slice(0, 12).map(x => `<li>${datumKurz(x.datum)}${x.datum.slice(0, 4)}<button type="button" class="rund" data-a="kauf-weg" data-id="${x.id}" aria-label="Kauf vom ${datumKurz(x.datum)} löschen">${icon('zu')}</button></li>`).join('')}</ul></div>` : ''}
+      ${p ? `<div class="gruppe" role="group"><div class="kaufkopf"><span class="legende">Käufe</span><button type="button" class="rund" data-a="kauf-dazu" data-id="${esc(p.id)}" aria-label="Weiteren Kauf eintragen">${icon('plus')}</button></div><ul class="kaeufe">${k.slice(0, 12).map(kaufZeile).join('')}</ul></div>`
+        : `<label class="feld"><span>Gekauft am</span><input type="date" name="gekauft" max="${heute()}"></label>`}
       ${p ? '<label class="schalter"><input type="checkbox" name="aus" value="1"><span>Nicht mehr im Blick behalten</span></label>' : ''}`,
     speichern: w => {
       const id = p?.id || 'p-' + l.slug(w.name), basis = sp.hol('produkt', id) || { name: w.name, kat: 'haushalt', laden: null };

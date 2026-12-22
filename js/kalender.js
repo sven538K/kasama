@@ -23,7 +23,7 @@ export const termine = () => {
 export const kind = () => {
   const t = zwischen(heute(), l.plusTage(heute(), 120), x => x.kind);
   return `<h1>${esc(name('k'))}</h1><p class="einleitung">Alles, was für ${esc(name('k'))} ansteht. Es erscheint auch bei den Terminen.</p>
-    <div class="chips">${Object.entries(KIND_ART).map(([k, n]) => `<button class="chip" data-a="kind-neu" data-id="${k}">${icon('plus')}${n}</button>`).join('')}</div>
+    <div class="chips">${Object.entries(KIND_ART).map(([k, n]) => `<button class="chip" data-a="kind-neu" data-id="${k}">${n}</button>`).join('')}</div>
     ${t.length ? nachTagen(t) : leer('Noch nichts geplant. Such oben aus, was ansteht.')}
     <section class="sammlung"><h2>Zettelsammlung</h2><p>Elternbriefe, Mitbringlisten und alles ohne festen Tag.</p><button class="knopf" data-a="zettel-auf" data-id="">${icon('kamera')}Zettel ablegen</button>
     <ul>${sp.alle('zettel').sort((a, b) => b.datum.localeCompare(a.datum)).map(x => `<li><button class="posten-name" data-a="zettel-auf" data-id="${x.id}">${esc(x.titel)} <small>${datumKurz(x.datum)}</small></button>${x.text ? `<p>${esc(x.text)}</p>` : ''}${fotoReihe(x.fotos)}</li>`).join('')}</ul></section>`;
