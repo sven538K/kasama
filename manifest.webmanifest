@@ -1,7 +1,7 @@
 {
   "name": "Kasama", "short_name": "Kasama", "lang": "de", "id": "./", "start_url": "./", "scope": "./",
   "display": "standalone", "background_color": "#F2F0FA", "theme_color": "#F2F0FA",
-  "description": "Das gemeinsame Heft für Einkauf, Termine und alles dazwischen.",
+  "description": "Das gemeinsame Heft für Einkauf, Pläne und alles dazwischen.",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

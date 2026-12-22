@@ -14,7 +14,6 @@ export function wannText(s) {
   if (n < -1) return `seit ${datumKurz(s)} überfällig`;
   return n === -1 ? 'seit gestern' : n === 0 ? 'heute' : n === 1 ? 'morgen' : n < 7 ? tagName(s) : `${tagName(s).slice(0, 2)}, ${datumKurz(s)}`;
 }
-export const euro = n => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 export const dauer = t => t >= 56 ? `${Math.round(t / 30.4)} Monate` : t >= 21 ? `${Math.round(t / 7)} Wochen` : t === 1 ? '1 Tag' : `${t} Tage`;
 
 /* ---------- Familie ---------- */

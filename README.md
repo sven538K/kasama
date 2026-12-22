@@ -1,6 +1,6 @@
 # Kasama
 
-Familien-App für Einkauf, Termine, Aufgaben und Planung. Läuft als Web-App über GitHub Pages und kommt auf den Home-Bildschirm.
+Familien-App für Einkauf, Pläne und Aufgaben. Läuft als Web-App über GitHub Pages und kommt auf den Home-Bildschirm.
 Im Code stehen keine Namen und keine Einträge. Die liegen nur auf euren Handys und in eurem privaten Repository.
 
 ## So funktioniert es
@@ -32,9 +32,6 @@ Im Code stehen keine Namen und keine Einträge. Die liegen nur auf euren Handys 
 - Nach einem Jahr läuft der Schlüssel ab. Die App sagt Bescheid, bis dahin geht nichts verloren.
 - Jede Änderung bleibt in der Historie des privaten Repositorys. Das ist eure Sicherung, heißt aber auch: Gelöschte Fotos sind dort weiter auffindbar.
 - Mitteilungen brauchen meist etwa eine Minute.
-
-## Preise
-Gute Preise tragt ihr selbst ein (Einkauf > Preise). Die Prospekte der Läden sind dort verlinkt, automatisch abgerufen wird nichts.
 
 ## Entwickeln
 `npm start` startet die App auf Port 4173, `npm test` prüft die Logik.

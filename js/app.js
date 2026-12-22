@@ -11,11 +11,12 @@ import { updatesStarten } from './update.js';
 import { packenStarten } from './packen.js';
 
 const TABS = {
-  heute: ['Woche', kal.start], einkauf: ['Einkauf', einkauf.einkauf], termine: ['Termine', kal.termine],
-  kind: [null, kal.kind], aufgaben: ['Aufgaben', kal.aufgaben], planen: ['Planen', kal.planen],
+  heute: ['Woche', kal.start], einkauf: ['Einkauf', einkauf.einkauf], planen: ['Pläne', kal.planen],
+  kind: [null, kal.kind], aufgaben: ['Aufgaben', kal.aufgaben],
 };
 const blatt = document.getElementById('blatt'), register = document.getElementById('register');
-const ausHash = () => TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'heute';
+// Ältere Mitteilungen zeigen noch auf #termine.
+const ausHash = () => { const h = location.hash.slice(1).replace(/^termine$/, 'planen'); return Object.hasOwn(TABS, h) ? h : 'heute'; };
 let tab = ausHash();
 
 function zeichne() {
@@ -29,7 +30,7 @@ function zeichne() {
 }
 const wechsle = () => { const neu = ausHash(); if (neu !== tab) { tab = neu; zeichne(); blatt.scrollTop = 0; blatt.focus({ preventScroll: true }); } };
 [einkauf, kal, einst].forEach(m => m.verbinde(zeichne));
-wischen(blatt, einkauf.artikelWeg);
+wischen(blatt, (id, art) => art ? kal.eintragWeg(art, id) : einkauf.artikelWeg(id));
 packenStarten();
 aktion('tab', el => { location.hash = el.dataset.id; });
 

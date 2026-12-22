@@ -12,11 +12,11 @@
   --korn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .36 0 0 0 .5 -.19'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23k)' opacity='.2'/%3E%3C/svg%3E");
   --r-knopf: 12px;
 }
-[data-tab=heute] { --tab: var(--sonne); } [data-tab=einkauf] { --tab: var(--minze); } [data-tab=termine] { --tab: var(--himmel); }
+[data-tab=heute] { --tab: var(--sonne); } [data-tab=einkauf] { --tab: var(--minze); }
 [data-tab=kind] { --tab: var(--rosa); } [data-tab=aufgaben] { --tab: var(--pfirsich); } [data-tab=planen] { --tab: var(--flieder); }
 
 /* Verschachtelte Flächen: --R außen, --d Abstand (Rand + Innenabstand). Innen konzentrisch, aber nie unter R/2. */
-.klebezettel, .wochenende, .zettel, .umschalter { --innen: max(calc(var(--R) - var(--d)), calc(var(--R) / 2)); border-radius: var(--R); }
+.klebezettel, .zettel, .umschalter { --innen: max(calc(var(--R) - var(--d)), calc(var(--R) / 2)); border-radius: var(--R); }
 
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
@@ -36,11 +36,11 @@ body { --tabs: 40px; } .neu-hier { --tabs: 0px; }
 .hefter { height: 100dvh; display: grid; grid-template-columns: var(--tabs) minmax(0, 1fr); max-width: 880px; margin: auto; padding-top: env(safe-area-inset-top); }
 .blatt { grid-column: 2; grid-row: 1; position: relative; overflow-y: auto; overscroll-behavior: contain; background: var(--korn), var(--papier); padding: 26px 18px max(20px, env(safe-area-inset-bottom)) 20px; }
 .register { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 4px; padding: 14px 0 calc(14px + env(safe-area-inset-bottom)); }
-.reiter { position: relative; flex: 1 1 0; max-height: 128px; min-height: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--r) 60%, var(--tisch)); text-decoration: none; color: var(--tinte); border-radius: 10px 0 0 10px; margin-left: 8px; }
+.reiter { position: relative; flex: 1 1 0; max-height: 170px; min-height: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--r) 60%, var(--tisch)); text-decoration: none; color: var(--tinte); border-radius: 10px 0 0 10px; margin-left: 8px; }
 .reiter span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: .86rem; line-height: 1; font-weight: 550; max-height: 100%; overflow: hidden; }
 .reiter[aria-current] { background: var(--r); margin-left: 3px; } .reiter[aria-current] span { font-weight: 750; }
 .reiter b { position: absolute; top: 6px; left: 50%; translate: -50%; min-width: 18px; height: 18px; border-radius: 9px; background: var(--akzent); font-size: .72rem; line-height: 18px; text-align: center; }
-.r-heute { --r: var(--sonne); } .r-einkauf { --r: var(--minze); } .r-termine { --r: var(--himmel); } .r-kind { --r: var(--rosa); } .r-aufgaben { --r: var(--pfirsich); } .r-planen { --r: var(--flieder); }
+.r-heute { --r: var(--sonne); } .r-einkauf { --r: var(--minze); } .r-kind { --r: var(--rosa); } .r-aufgaben { --r: var(--pfirsich); } .r-planen { --r: var(--flieder); }
 .neu-hier .register { display: none; }
 
 h1 { font: 650 1.85rem/1.1 var(--kopf); margin: 0 48px 14px 0; letter-spacing: -.025em; }
@@ -65,8 +65,6 @@ h3 { font: 600 .9rem/1.3 var(--text); color: var(--blei); margin: 12px 0 0; }
 .chip:active { background: var(--tab); } .chip.neu { background: var(--primaer); color: var(--auf-primaer); }
 .leer { margin-top: 14px; color: var(--blei); }
 
-/* Gelb heißt immer: guter Preis */
-mark, .marker { background: var(--angebot); color: var(--tinte); font-weight: 650; padding: 1px 7px; border-radius: 6px; } .marker { min-height: 28px; }
 
 /* Einkauf */
 .unterreiter { display: flex; margin-bottom: 14px; border-bottom: 1px solid var(--linie); }
@@ -88,24 +86,14 @@ mark, .marker { background: var(--angebot); color: var(--tinte); font-weight: 65
 .klebezettel { --R: 18px; --d: 16px; background: color-mix(in srgb, var(--sonne) 55%, var(--papier)); padding: var(--d); }
 .leerbald + .leerbald { margin-top: 16px; } .leerbald b, .leerbald span { display: block; } .leerbald b { font-weight: 600; } .leerbald span { font-size: .92rem; } .leerbald .knopf:not(.still) { background: var(--papier); } .leerbald .still { box-shadow: none; }
 
-.angebot { display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--linie); } .angebot > div:first-child { flex: 1; min-width: 0; } .angebot b, .angebot span { display: block; overflow-wrap: anywhere; } .angebot b { font-weight: 550; } .angebot span { font-size: .88rem; color: var(--blei); }
-.preis { text-align: right; flex: none; max-width: 45%; } .preis mark { font-size: 1.05rem; } .preis s { font-size: .85rem; color: var(--blei); margin-left: 6px; }
-.limo summary { display: flex; justify-content: space-between; align-items: center; min-height: 48px; font-weight: 600; cursor: pointer; border-block: 1px solid var(--linie); list-style: none; } .limo summary::-webkit-details-marker { display: none; } .limo summary::after { content: ''; width: 8px; height: 8px; border: solid var(--blei); border-width: 0 2px 2px 0; rotate: 45deg; margin: -4px 6px 0 0; } .limo[open] summary::after { rotate: 225deg; margin-top: 4px; } .limo > p { color: var(--blei); font-size: .9rem; margin-top: 10px; }
-.limo li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; width: 100%; padding: 10px 0; } .limo b, .limo strong { font-weight: 600; } .limo i { grid-row: 2; grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--f); width: var(--b); } .limo small { grid-column: 1 / -1; color: var(--blei); }
-.limo .ohne { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; padding: 10px 0; color: var(--blei); }
 .vorraete { margin-bottom: 20px; } .vorraete button { width: 100%; padding: 13px 0; border-bottom: 1px solid var(--linie); } .vorraete b { font-weight: 600; } .vorraete small { font-weight: 450; color: var(--blei); } .vorraete span { font-size: .9rem; color: var(--blei); }
 .vorraete i { display: block; height: 8px; margin: 8px 0; border-radius: 4px; background: linear-gradient(var(--f), var(--f)) 0 / max(var(--b), 4%) 100% no-repeat, var(--linie); --f: #7FD3AA; } .vorraete i.knapp { --f: var(--akzent); }
 
 /* Termine und Planung */
-.termin { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 12px 0; border-bottom: 1px solid var(--linie); } .termin .wer { margin-top: 0; } .zeit { flex: 0 0 4.4em; color: var(--blei); font-variant-numeric: tabular-nums; } .was { flex: 1; min-width: 0; overflow-wrap: anywhere; } .was b { font-weight: 550; } .was small { display: block; color: var(--blei); font-size: .88rem; }
-.termin:has(+ .fotos) { border-bottom: 0; } .tag .fotos, .plantag .fotos { border-bottom: 1px solid var(--linie); padding: 0 0 14px calc(4.4em + 10px); }
-.wochenwahl { display: flex; align-items: center; justify-content: space-between; margin: -6px -8px 12px; } .wochenwahl b { font-weight: 600; }
-.wochenende { --R: 20px; --d: 16px; background: color-mix(in srgb, var(--tab) 42%, var(--papier)); padding: var(--d); } .wochenende .termin { border-color: transparent; }
-.blatt .plantag { margin-top: 10px; } .plantag header { display: flex; justify-content: space-between; align-items: center; } .plantag h3 { margin: 0; font-size: 1rem; color: var(--tinte); } .ist-heute h3::after { content: 'heute'; background: var(--tab); border-radius: 6px; padding: 1px 7px; font-size: .82rem; margin-left: 8px; } .werktage { margin-top: 26px; } .werktage .plantag { border-top: 1px solid var(--linie); }
-.planzettel { background: color-mix(in srgb, var(--sonne) 70%, var(--papier)); padding: 10px 14px; min-height: 44px; border-radius: var(--innen, 12px); font-weight: 550; margin-bottom: 8px; overflow-wrap: anywhere; } .planzettel .icon { margin-left: 6px; color: var(--blei); }
-.chips > .planzettel { margin: 0; } input::-webkit-date-and-time-value { text-align: left; }
-li > .planzettel { display: flex; gap: 12px; width: 100%; text-align: left; } .planzeit { font-variant-numeric: tabular-nums; } .planzettel .was small { white-space: pre-line; font-weight: 450; color: var(--tinte); }
-textarea { height: auto !important; min-height: 104px; padding: 11px 13px !important; line-height: 1.4; resize: none; field-sizing: content; } input:disabled { opacity: .45; }
+.termin { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 12px 0; border-bottom: 1px solid var(--linie); } .termin .wer { margin-top: 0; } .zeit { flex: 0 0 4.4em; color: var(--blei); font-variant-numeric: tabular-nums; } .was { flex: 1; min-width: 0; overflow-wrap: anywhere; } .was b { font-weight: 550; } .was small { display: block; white-space: pre-line; color: var(--blei); font-size: .88rem; }
+.termin:has(+ .fotos) { border-bottom: 0; } .tag .fotos { border-bottom: 1px solid var(--linie); padding: 0 0 14px calc(4.4em + 10px); }
+input::-webkit-date-and-time-value { text-align: left; } .vergangenes { margin-top: 28px; }
+textarea { height: auto !important; min-height: 78px; padding: 11px 13px !important; line-height: 1.4; resize: none; field-sizing: content; } input:disabled { opacity: .45; }
 
 
 /* Eingabeblatt */
@@ -143,7 +131,7 @@ select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 
 @media (min-width: 760px) {
   body:not(.neu-hier) { --tabs: 48px; } .hefter { padding: 24px 0; } .blatt { border-radius: 0 16px 16px 0; padding: 38px 52px 64px; } .einst { right: 32px; top: 28px; }
-  .werktage, .wochenende > div { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; } .zettel { margin: auto; border-radius: var(--R); }
+  .zettel { margin: auto; border-radius: var(--R); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .update { position: fixed; z-index: 6; bottom: calc(18px + env(safe-area-inset-bottom)); left: calc(50% + var(--tabs) / 2); translate: -50% 0; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - var(--tabs) - 28px); padding: 6px 6px 6px 18px; border-radius: 16px; background: var(--tinte); color: var(--papier); } .update button { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--primaer); color: var(--auf-primaer); font-weight: 650; } body:has(> .update) .hinweis { bottom: calc(86px + env(safe-area-inset-bottom)); } body:has(> .update) .hinweis:not(.da) { transform: translate(-50%, 160px); }

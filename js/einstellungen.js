@@ -13,7 +13,7 @@ export function willkommen() {
   const kopf = t => `<div class="willkommen"><h1>Kasama</h1><p>${t}</p>`;
   if (mitSchluessel) return `${kopf('Füg den Schlüssel vom anderen Handy ein. Dann seht ihr dieselbe Liste.')}<form data-f="verbinden">${schluesselFeld}<p class="fehler" role="alert" hidden></p><button class="knopf stark">Verbinden</button></form><button class="textknopf" data-a="ohne-schluessel">Zurück</button></div>`;
   if (familie().a) return `${kopf('Wer benutzt dieses Handy?')}<div class="paar">${['a', 'b'].map(p => `<button class="knopf stark" data-a="ich-bin" data-id="${p}">${esc(name(p))}</button>`).join('')}</div></div>`;
-  return `${kopf('Euer gemeinsames Heft für Einkauf, Termine und alles dazwischen. Wer schreibt hier mit?')}<form data-f="namen">${namenFelder(familie())}<button class="knopf stark">Heft aufschlagen</button></form>${ab.eingerichtet ? '<button class="textknopf" data-a="mit-schluessel">Ich habe schon einen Schlüssel</button>' : ''}</div>`;
+  return `${kopf('Euer gemeinsames Heft für Einkauf, Pläne und alles dazwischen. Wer schreibt hier mit?')}<form data-f="namen">${namenFelder(familie())}<button class="knopf stark">Heft aufschlagen</button></form>${ab.eingerichtet ? '<button class="textknopf" data-a="mit-schluessel">Ich habe schon einen Schlüssel</button>' : ''}</div>`;
 }
 aktion('ich-bin', el => { sp.geraet.set('ich', el.dataset.id); zeichne(); ab.pushZuordnen().catch(() => {}); });
 aktion('mit-schluessel', () => { mitSchluessel = true; zeichne(); });

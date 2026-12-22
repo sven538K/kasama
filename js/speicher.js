@@ -2,6 +2,7 @@
 import { LAEDEN, ORTE, PRODUKTE } from './daten.js';
 const ORT = 'dreierlei-v1' /* alter Arbeitstitel, bleibt wegen vorhandener Daten */;
 const START = { laden: LAEDEN, ort: ORTE, produkt: PRODUKTE };
+// 'preis' gibt es nicht mehr, alte Einträge im Speicher dürfen den Abgleich aber nicht stören.
 export const ARTEN = ['artikel', 'produkt', 'kauf', 'laden', 'ort', 'preis', 'termin', 'aufgabe', 'plan', 'zettel', 'einst'];
 
 const lies = (k, sonst) => { try { return JSON.parse(localStorage.getItem(k)) ?? sonst; } catch { return sonst; } };

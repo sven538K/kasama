@@ -12,7 +12,7 @@ export const naechsterSamstag = s => plusTage(s, (6 - wochentag(s) + 7) % 7);
 export const slug = s => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
   .normalize('NFD').replace(/[\u0300-\u036f\u00ad]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-/* ---------- Termine ---------- */
+/* ---------- Pläne ---------- */
 export function vorkommen(termin, von, bis) {
   const tage = [];
   const { datum, wiederholung } = termin;
@@ -29,6 +29,16 @@ export function vorkommen(termin, von, bis) {
     }
   }
   return tage;
+}
+
+// Alle Tage eines Eintrags im Zeitraum, auch wenn er über mehrere Tage geht (Besuch, Ferien, Feiertage).
+export function tageVon(t, von, bis) {
+  const n = t.bis > t.datum ? Math.min(tageBis(t.datum, t.bis), 366) : 0, tage = new Map();
+  for (const erster of vorkommen(t, plusTage(von, -n), bis)) for (let i = 0; i <= n; i++) {
+    const tag = plusTage(erster, i);
+    if (tag >= von && tag <= bis && !tage.has(tag)) tage.set(tag, { tag, erster, letzter: plusTage(erster, n) });
+  }
+  return [...tage.values()];
 }
 
 /* ---------- Vorrat: lernen, wann etwas leer wird ---------- */
@@ -85,7 +95,7 @@ export const nachDringlichkeit = heute => (a, b) =>
 /* ---------- Touren: möglichst viel an möglichst wenigen Orten ---------- */
 const fuehrt = (laden, kat) => !kat || kat === 'sonstiges' || laden.sortiment.includes(kat);
 
-export function planeTouren(artikel, laeden, orte, angebotLaden = () => []) {
+export function planeTouren(artikel, laeden, orte) {
   const ziele = orte.map(o => ({ id: o.id, name: o.name, reihe: o.reihe ?? 50, laeden: laeden.filter(l => l.orte.includes(o.id)) })).filter(z => z.laeden.length);
   for (const l of laeden) if (!l.orte.some(id => orte.some(o => o.id === id))) ziele.push({ id: l.id, name: l.name, reihe: 90, laeden: [l] });
   let offen = [...artikel];
@@ -94,17 +104,15 @@ export function planeTouren(artikel, laeden, orte, angebotLaden = () => []) {
   while (offen.length) {
     const wahl = ziele.map(z => ({ z, dabei: offen.filter(a => passt(z, a)) }))
       .filter(x => x.dabei.length)
-      // Bei Gleichstand gewinnt der Ort mit mehr passenden Angeboten, dann der nähere.
-      .map(x => ({ ...x, deals: x.dabei.filter(a => !a.laden && angebotLaden(a).some(id => x.z.laeden.some(l => l.id === id))).length }))
-      .sort((a, b) => b.dabei.length - a.dabei.length || b.deals - a.deals || a.z.reihe - b.z.reihe)[0];
+      // Bei Gleichstand gewinnt der Ort in der Nähe.
+      .sort((a, b) => b.dabei.length - a.dabei.length || a.z.reihe - b.z.reihe)[0];
     if (!wahl) break;
     const jeLaden = new Map();
     const lege = (l, a) => jeLaden.set(l.id, [...(jeLaden.get(l.id) || []), a]);
     for (const a of wahl.dabei.filter(a => a.laden)) lege(wahl.z.laeden.find(l => l.id === a.laden), a);
     for (const a of wahl.dabei.filter(a => !a.laden)) {
       const moeglich = wahl.z.laeden.filter(l => fuehrt(l, a.kat));
-      const deal = angebotLaden(a).map(id => moeglich.find(l => l.id === id)).find(Boolean);
-      lege(deal || moeglich.find(l => jeLaden.has(l.id)) || moeglich[0], a);
+      lege(moeglich.find(l => jeLaden.has(l.id)) || moeglich[0], a);
     }
     touren.push({ id: wahl.z.id, name: wahl.z.name, anzahl: wahl.dabei.length,
       laeden: wahl.z.laeden.filter(l => jeLaden.has(l.id)).map(l => ({ laden: l, artikel: jeLaden.get(l.id) })) });
@@ -113,36 +121,5 @@ export function planeTouren(artikel, laeden, orte, angebotLaden = () => []) {
   return { touren, rest: offen };
 }
 
-/* ---------- Angebote ---------- */
-const FALLEN = { reis: /preis|kreis|milchreis|reiswaffel/, eier: /(fr|g|l|f|dr)eier|likoer/, butter: /erdnussbutter|peanut|buttermilch|kraeuterbutter/, tomaten: /automat/,
-  milch: /kokosmilch|sonnenmilch|koerpermilch|buttermilch|muellermilch|schokolade|duese|kaffee/, brot: /knaeckebrot/ };
-const stamm = w => w.length > 4 ? w.replace(/(en|n|s)$/, '') : w;
-
-export function passtZuAngebot(name, angebot) {
-  const limo = LIMOS.find(l => l.nur.test(slug(name)));
-  const titel = slug(`${angebot.marke || ''} ${angebot.titel}`);
-  if (limo) return limo.muster.test(titel);
-  const woerter = titel.split('-').map(stamm);
-  const falle = FALLEN[slug(name)];
-  // Deutsche Komposita: "Speisezwiebeln" endet auf "Zwiebeln", "Reisewaschmittel" passt dagegen nicht zu "Reis".
-  return slug(name).split('-').filter(w => w.length > 2).map(stamm)
-    .every((w, _, alle) => alle.length && woerter.some(t => (t === w || (w.length > 3 && t.endsWith(w)))))
-    && slug(name).length > 2 && !falle?.test(titel);
-}
-const gilt = (a, heute) => (!a.bis || a.bis >= heute) && (!a.von || a.von <= plusTage(heute, 7));
-export const angeboteFuer = (name, angebote, heute) => angebote
-  .filter(a => a.preis && gilt(a, heute) && passtZuAngebot(name, a))
-  .sort((a, b) => (a.von > heute) - (b.von > heute) || (a.liter ?? a.preis) - (b.liter ?? b.preis));
-
-export const LIMOS = [
-  { id: 'cola', name: 'Coca-Cola', nur: /^(coca-)?cola(-(zero|light))?$/, muster: /coca-cola/, farbe: '#F7B3AE' },
-  { id: 'fanta', name: 'Fanta', nur: /^fanta$/, muster: /(^|-)fanta(-|$)/, farbe: '#FFC98F' },
-  { id: 'mezzo', name: 'Mezzo Mix', nur: /^mezzo(-?mix)?$/, muster: /mezzo-?mix/, farbe: '#F6D77A' },
-  { id: 'sprite', name: 'Sprite', nur: /^sprite$/, muster: /(^|-)sprite(-|$)/, farbe: '#B9E3B0' },
-  { id: 'pepsi', name: 'Pepsi', nur: /^pepsi(-(max|zero))?$/, muster: /(^|-)pepsi(-|$)/, farbe: '#ABCDF3' },
-];
-export function limoVergleich(angebote, heute) {
-  return LIMOS.map(l => ({ ...l, angebote: angebote
-    .filter(a => a.liter && gilt(a, heute) && l.muster.test(slug(`${a.marke || ''} ${a.titel}`)))
-    .sort((a, b) => (a.von > heute) - (b.von > heute) || a.liter - b.liter) }));
-}
+// Damit neu eingetippte Softdrinks gleich bei den Getränken stehen.
+export const LIMO = /^((coca-)?cola(-(zero|light))?|fanta|mezzo(-?mix)?|sprite|pepsi(-(max|zero))?)$/;

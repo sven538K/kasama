@@ -1,4 +1,4 @@
-// Zeilen mit data-wisch="<id>" nach links wischen. Löschen geht weiterhin auch über den Eintrag selbst.
+// Zeilen mit data-wisch="<id>" nach links wischen, data-wisch-art sagt, was es ist (ohne: Artikel). Löschen geht weiterhin auch über den Eintrag selbst.
 export function wischen(flaeche, weg) {
   let zeile = null, x0 = 0, y0 = 0, x = 0, t0 = 0, aktiv = false, klickSperre = 0;
   const zurueck = () => { const z = zeile; zeile = null; aktiv = false; if (!z) return; z.classList.remove('zieht', 'reif'); z.style.setProperty('--x', '0px'); setTimeout(() => { if (z !== zeile) z.classList.remove('wischt'); }, 200); };
@@ -25,7 +25,7 @@ export function wischen(flaeche, weg) {
     const z = zeile, schnell = x > 50 && x / (e.timeStamp - t0) > .6;
     if (x <= z.offsetWidth * .35 && !schnell) { zurueck(); return; }
     zeile = null; aktiv = false; z.classList.remove('zieht'); z.classList.add('reif'); z.style.setProperty('--x', `${z.offsetWidth}px`);
-    setTimeout(() => weg(z.dataset.wisch), 180);
+    setTimeout(() => weg(z.dataset.wisch, z.dataset.wischArt), 180);
   });
   flaeche.addEventListener('pointercancel', zurueck);
   // Nach dem Wischen darf der Finger nicht noch den Eintrag öffnen.

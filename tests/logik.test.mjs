@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as l from '../js/logik.js';
 import { LAEDEN, ORTE } from '../js/daten.js';
 
-const tour = (a, ang) => l.planeTouren(a, LAEDEN, ORTE, ang).touren;
+const tour = a => l.planeTouren(a, LAEDEN, ORTE).touren;
 
 test('dm und Rossmann ergeben zusammen den Weserpark', () => {
   const t = tour([{ name: 'A', laden: 'laden-dm' }, { name: 'B', laden: 'laden-rossmann' }]);
@@ -15,10 +15,6 @@ test('Lidl und Aldi liegen an der Heerstraße; mit dm gewinnt der größere Hauf
   assert.equal(tour([{ name: 'A', laden: 'laden-lidl' }, { name: 'B', laden: 'laden-aldi' }])[0].name, 'Osterholzer Heerstraße');
   const t = tour([{ name: 'A', laden: 'laden-lidl' }, { name: 'B', laden: 'laden-dm' }, { name: 'C', laden: 'laden-rossmann' }, { name: 'D', laden: null, kat: 'lebensmittel' }]);
   assert.deepEqual(t.map(x => [x.name, x.anzahl]), [['Weserpark', 3], ['Osterholzer Heerstraße', 1]]);
-});
-test('"Egal wo" folgt dem Angebot', () => {
-  const t = tour([{ name: 'Cola', laden: null, kat: 'getraenke' }], () => ['laden-aldi']);
-  assert.equal(t[0].laeden[0].laden.name, 'Aldi');
 });
 test('unbekannte Sortimente gehen nicht verloren', () => {
   const r = l.planeTouren([{ name: 'X', laden: 'laden-geloescht' }], LAEDEN, ORTE);
@@ -46,29 +42,24 @@ test('Häufiges steht vorn', () => {
   assert.equal(l.schnellwahl(ps, k('2026-12-20'), '2026-12-22')[0].id, 'p');
 });
 
-const o = (titel, marke) => ({ titel, marke });
-test('Angebote treffen das Richtige', () => {
-  assert.ok(l.passtZuAngebot('Zwiebeln', o('Speisezwiebeln')));
-  assert.ok(l.passtZuAngebot('Reis', o('Basmati Reis')));
-  assert.ok(!l.passtZuAngebot('Reis', o('Tiefpreis Kissen')));
-  assert.ok(!l.passtZuAngebot('Milch', o('Kokosmilch')));
-  assert.ok(!l.passtZuAngebot('Tomaten', o('Kaffeevollautomat Magnifica')));
-  assert.ok(!l.passtZuAngebot('Eier', o('alkoholfreier Rotwein')));
-  assert.ok(l.passtZuAngebot('Cola', o('Original Taste', 'COCA-COLA')));
-  assert.ok(!l.passtZuAngebot('Cola', o('Cola', 'PAULANER')));
-  assert.ok(l.passtZuAngebot('Mezzo Mix', o('Fanta / Sprite / Mezzo Mix')));
-});
-test('Limo: günstigster Literpreis, abgelaufene fallen raus', () => {
-  const v = l.limoVergleich([
-    { titel: 'Pepsi', liter: 0.68, bis: '2026-12-26', laden: 'penny' },
-    { titel: 'Pepsi', liter: 0.40, bis: '2026-12-20', laden: 'alt' },
-    { titel: 'Pepsi', liter: 0.60, bis: '2026-12-26', laden: 'x' }], '2026-12-22').find(x => x.id === 'pepsi');
-  assert.deepEqual(v.angebote.map(a => a.laden), ['x', 'penny']);
+test('Softdrinks gehören zu den Getränken', () => {
+  for (const n of ['Cola', 'Coca-Cola', 'Cola Zero', 'Fanta', 'Mezzo Mix', 'Sprite', 'Pepsi']) assert.ok(l.LIMO.test(l.slug(n)), n);
+  assert.ok(!l.LIMO.test(l.slug('Colakraut')));
 });
 test('Wiederholungen', () => {
   assert.deepEqual(l.vorkommen({ datum: '2026-12-01', wiederholung: 'woche' }, '2026-12-20', '2026-12-31'), ['2026-12-22', '2026-12-29']);
   assert.deepEqual(l.vorkommen({ datum: '2024-02-29', wiederholung: 'jahr' }, '2026-02-01', '2026-03-31'), ['2026-02-28']);
   assert.deepEqual(l.vorkommen({ datum: '2026-12-01' }, '2026-12-20', '2026-12-31'), []);
+});
+test('Mehrere Tage', () => {
+  const tage = (t, von, bis) => l.tageVon(t, von, bis).map(x => x.tag), besuch = { datum: '2026-12-27', bis: '2026-12-30' };
+  assert.deepEqual(tage(besuch, '2026-12-22', '2026-12-28'), ['2026-12-27', '2026-12-28']);
+  assert.deepEqual(l.tageVon(besuch, '2026-12-29', '2027-01-04')[0], { tag: '2026-12-29', erster: '2026-12-27', letzter: '2026-12-30' });
+  assert.deepEqual(tage(besuch, '2026-12-31', '2027-01-04'), []);
+  assert.deepEqual(tage({ datum: '2025-12-30', bis: '2026-01-02', wiederholung: 'jahr' }, '2027-01-01', '2027-01-07'), ['2027-01-01', '2027-01-02']);
+  assert.deepEqual(tage({ datum: '2026-12-05', bis: '2026-12-06', wiederholung: 'woche' }, '2026-12-13', '2026-12-19'), ['2026-12-13', '2026-12-19']);
+  assert.deepEqual(tage({ datum: '2026-12-22', bis: '' }, '2026-12-22', '2026-12-28'), ['2026-12-22']);
+  assert.deepEqual(tage({ datum: null }, '2026-12-22', '2026-12-28'), []);
 });
 test('Datumsrechnung über Sommerzeit', () => {
   assert.equal(l.plusTage('2026-03-28', 2), '2026-03-30');
