@@ -1,6 +1,7 @@
 import * as sp from './speicher.js';
 import * as l from './logik.js';
 import { KATEGORIEN, REGALE, PRODUKTE } from './daten.js';
+import { errate } from './gruppen.js';
 import { esc, heute, wannText, dauer, ich, name, punkt, icon, wahl, leer, haken, aktion, zettel, hinweis } from './ui.js';
 import { melde, vergiss } from './abgleich.js';
 
@@ -176,37 +177,64 @@ const reihe = new Map(PRODUKTE.map((p, i) => [p.id, i]));
 const sortiertNachRegal = ps => ps.sort((a, b) => (reihe.get(a.id) ?? 999) - (reihe.get(b.id) ?? 999));
 // Gruppen der Auswahl: die Regale und alles, was es nicht im Supermarkt gibt.
 const GRUPPEN = { ...REGALE, ...Object.fromEntries(Object.entries(KATEGORIEN).filter(([k]) => k !== 'lebensmittel' && !REGALE[k])) };
-const regal = p => p.regal || regalVon.get(p.id) || (GRUPPEN[p.kat] ? p.kat : 'eigene');
+/* Eigene Gruppen liegen als "einst" im gemeinsamen Speicher. Leere tauchen nirgends auf und müssen darum nie gelöscht werden. */
+let eigene = null; sp.beiAenderung(() => { eigene = null; });
+const eigeneGruppen = () => eigene ??= new Map(sp.alle('einst').filter(x => x.id.startsWith('g-')).map(x => [x.id, x]));
+const gruppen = () => ({ ...GRUPPEN, ...Object.fromEntries([...eigeneGruppen()].map(([k, x]) => [k, x.name])) });
+function gruppeAnlegen(name, id = null, kat = null) {
+  const q = l.slug(name), da = Object.entries({ eigene: 'Eigene', ...gruppen() }).find(([, t]) => l.slug(t) === q)?.[0]; if (da) return da;
+  const v = errate(name); return sp.setze('einst', { name, kat: kat || v?.kat || 'lebensmittel' }, id || 'g-' + (q || sp.neueId()));
+}
+// Wohin gehört etwas Neues? Fehlt die passende Gruppe, entsteht sie gleich mit.
+const einordnung = name => { const v = errate(name); return v ? { kat: v.kat, regal: v.name ? gruppeAnlegen(v.name, v.gruppe, v.kat) : v.gruppe } : {}; };
+const regal = p => (GRUPPEN[p.regal] || p.regal === 'eigene' || eigeneGruppen().has(p.regal) ? p.regal : null) || regalVon.get(p.id) || (GRUPPEN[p.kat] ? p.kat : 'eigene');
 // Aus der Gruppe folgt, welche Läden passen. Unveränderte Gruppe lässt die Angabe, wie sie ist.
-const katVon = (p, g) => g === regal(p) ? p.kat : KATEGORIEN[g] ? g : 'lebensmittel';
-const gruppenWahl = an => Object.entries({ eigene: 'Eigene', ...GRUPPEN }).map(([k, t]) => `<option value="${k}" ${k === an ? 'selected' : ''}>${t}</option>`).join('');
+const katVon = (p, g) => g === regal(p) ? p.kat : KATEGORIEN[g] ? g : eigeneGruppen().get(g)?.kat || 'lebensmittel';
+const gruppenWahl = an => { const belegt = new Set(sp.alle('produkt').map(regal));
+  return Object.entries({ eigene: 'Eigene', ...gruppen() }).filter(([k]) => k === an || !eigeneGruppen().has(k) || belegt.has(k)).map(([k, t]) => `<option value="${esc(k)}" ${k === an ? 'selected' : ''}>${esc(t)}</option>`).join('') + '<option value="+">Neue Gruppe …</option>'; };
+// "Neue Gruppe …" in irgendeiner Auswahl: Namen erfragen, anlegen, gleich auswählen. Die Auswahl selbst merkt davon nichts.
+document.addEventListener('change', e => {
+  const s = e.target; if (s.tagName !== 'SELECT' || s.value !== '+') return;
+  e.stopPropagation(); s.value = [...s.options].find(o => o.defaultSelected)?.value ?? 'eigene';
+  const { f, zu } = fenster('Neue Gruppe', '<label class="feld"><span>Wie heißt die neue Gruppe?</span><input name="name" maxlength="30" autocomplete="off" placeholder="z. B. Camping"></label>', '<button type="button" class="knopf still" data-t="zu">Abbrechen</button><button type="button" class="knopf stark" data-t="ok">Anlegen</button>', t => {
+    if (t === 'zu') { zu(); return; }
+    const n = f.querySelector('input').value.trim(); if (!n) { zu.fehler('Gib der Gruppe einen Namen.'); return; }
+    const id = gruppeAnlegen(n); zu(); if (!s.isConnected) return;
+    if (![...s.options].some(o => o.value === id)) s.add(new Option(gruppen()[id], id), s.options.length - 1);
+    s.value = id; s.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  f.querySelector('input').focus();
+}, true);
+// Eier lagen anfangs im Kühlregal. Wo das noch gespeichert ist, ziehen sie einmal um, danach gilt eure Wahl.
+if (!sp.geraet.get('eier-umgezogen')) { if (sp.hol('produkt', 'p-eier')?.regal === 'kuehl') sp.aendere('produkt', 'p-eier', { regal: 'brot' }); sp.geraet.set('eier-umgezogen', true); }
 function ordneEin(p, g) {
   const kat = katVon(p, g); sp.aendere('produkt', p.id, { regal: g, kat });
   offeneArtikel().filter(a => a.produkt === p.id).forEach(a => sp.aendere('artikel', a.id, { kat }));
 }
-/* Kleines Fenster über der Auswahl. fertig(null) nach dem Speichern, fertig({ p, drauf }) nach dem Löschen. */
-function bearbeiteProdukt(p, fertig) {
-  const f = document.createElement('dialog'); f.className = 'artikelfenster'; f.setAttribute('aria-label', `${p.name} bearbeiten`);
-  f.innerHTML = `<label class="feld"><span>Name</span><input name="name" maxlength="60" autocomplete="off" value="${esc(p.name)}"></label><label class="feld"><span>Gehört zu</span><select name="gruppe">${gruppenWahl(regal(p))}</select></label>
-    <p class="fehler" role="alert" hidden></p><div class="paar"><button type="button" class="knopf still loesch" data-t="weg">Löschen</button><button type="button" class="knopf stark" data-t="ok">Speichern</button></div>`;
-  const feld = f.querySelector('input'), drauf = () => offeneArtikel().filter(a => a.produkt === p.id); let unten = false;
-  const sichern = () => {
-    const n = feld.value.trim(), g = f.querySelector('select').value, doppelt = sp.alle('produkt').some(x => x.id !== p.id && l.slug(x.name) === l.slug(n));
-    if (!n || doppelt) { const x = f.querySelector('.fehler'); x.textContent = n ? `${n} gibt es schon.` : 'Wie heißt der Artikel?'; x.hidden = false; return; }
-    if (n !== p.name) { sp.aendere('produkt', p.id, { name: n }); drauf().forEach(a => sp.aendere('artikel', a.id, { name: n })); }
-    if (g !== regal(p)) ordneEin(p, g);
-    f.close(); fertig(null);
-  };
+/* Kleines Fenster über allem anderen. tipp(t) bekommt, was gedrückt wurde: data-t des Knopfs, Enter zählt als "ok". */
+function fenster(titel, inhalt, knoepfe, tipp) {
+  const f = document.createElement('dialog'); f.className = 'artikelfenster'; f.setAttribute('aria-label', titel); f.tabIndex = -1; let unten = false;
+  f.innerHTML = `${inhalt}<p class="fehler" role="alert" hidden></p><div class="paar">${knoepfe}</div>`;
+  const zu = () => f.close(); zu.fehler = text => { const x = f.querySelector('.fehler'); x.textContent = text; x.hidden = false; };
   f.addEventListener('pointerdown', e => { unten = e.target === f; });
-  f.addEventListener('click', e => {
-    const t = e.target.closest('[data-t]')?.dataset.t;
-    if (t === 'ok') sichern();
-    else if (t === 'weg') { const von = drauf(); von.forEach(a => { sp.loesche('artikel', a.id); vergiss(a.id); }); const alt = sp.loesche('produkt', p.id); f.close(); if (alt) fertig({ p: alt, drauf: von }); }
-    else if (e.target === f && unten) f.close();
-  });
-  f.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === feld) { e.preventDefault(); sichern(); } });
+  f.addEventListener('click', e => { const t = e.target.closest('[data-t]')?.dataset.t; if (t) tipp(t); else if (e.target === f && unten) zu(); });
+  f.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); tipp('ok'); } });
   f.addEventListener('close', () => f.remove());
-  document.body.append(f); f.showModal(); f.querySelector('select').blur(); f.tabIndex = -1; f.focus();
+  document.body.append(f); f.showModal(); f.focus();
+  return { f, zu };
+}
+/* fertig(null) nach dem Speichern, fertig({ p, drauf }) nach dem Löschen. */
+function bearbeiteProdukt(p, fertig) {
+  const drauf = () => offeneArtikel().filter(a => a.produkt === p.id);
+  const { f, zu } = fenster(`${p.name} bearbeiten`, `<label class="feld"><span>Name</span><input name="name" maxlength="60" autocomplete="off" value="${esc(p.name)}"></label><label class="feld"><span>Gehört zu</span><select name="gruppe">${gruppenWahl(regal(p))}</select></label>`,
+    '<button type="button" class="knopf still loesch" data-t="weg">Löschen</button><button type="button" class="knopf stark" data-t="ok">Speichern</button>', t => {
+      if (t === 'weg') { const von = drauf(); von.forEach(a => { sp.loesche('artikel', a.id); vergiss(a.id); }); const alt = sp.loesche('produkt', p.id); zu(); if (alt) fertig({ p: alt, drauf: von }); return; }
+      const n = f.querySelector('input').value.trim(), g = f.querySelector('select').value;
+      if (!n || sp.alle('produkt').some(x => x.id !== p.id && l.slug(x.name) === l.slug(n))) { zu.fehler(n ? `${n} gibt es schon.` : 'Wie heißt der Artikel?'); return; }
+      if (n !== p.name) { sp.aendere('produkt', p.id, { name: n }); drauf().forEach(a => sp.aendere('artikel', a.id, { name: n })); }
+      if (g !== regal(p)) ordneEin(p, g);
+      zu(); fertig(null);
+    });
 }
 aktion('auswahl', () => {
   let suche = '', neu = new Set(), frisch = null, ordnen = false, weg = null /* zuletzt gelöscht, für Rückgängig */; const filter = new Set();
@@ -223,15 +251,15 @@ aktion('auswahl', () => {
     return (weg ? `<p class="wegzeile"><span>${esc(weg.p.name)} gelöscht</span><button type="button" class="textknopf" data-holen>Rückgängig</button></p>` : sp.geraet.get('halten-bekannt') ? '' : '<p class="tipp">Gedrückt halten, um einen Artikel zu bearbeiten oder zu löschen.</p>')
       + (f ? zeile(f) : '') + faecher(alle).filter(([k]) => !filter.size || filter.has(k)).map(([k, t, ps]) => k === 'eigene'
       ? `<section><div class="eigenkopf"><h3>${t}</h3><button type="button" class="textknopf" data-ordnen>${ordnen ? 'Fertig sortiert' : 'Einsortieren'}</button></div>${ordnen ? ps.map(zeile).join('') : chips(ps)}</section>`
-      : `<section><h3>${t}</h3>${chips(ps)}</section>`).join('');
+      : `<section><h3>${esc(t)}</h3>${chips(ps)}</section>`).join('');
   };
   // Nur Gruppen, in denen etwas liegt. "Kauft ihr oft" erst, wenn es sich lohnt.
   const faecher = alle => {
     const gekauft = new Set(kaeufe().map(k => k.produkt)), oft = l.schnellwahl(alle.filter(p => gekauft.has(p.id)), kaeufe(), heute(), 12);
-    return [['oft', 'Kauft ihr oft', oft.length > 3 ? oft : []], ['eigene', 'Eigene', alle.filter(p => regal(p) === 'eigene')], ...Object.entries(GRUPPEN).map(([k, t]) => [k, t, alle.filter(p => regal(p) === k)])]
+    return [['oft', 'Kauft ihr oft', oft.length > 3 ? oft : []], ['eigene', 'Eigene', alle.filter(p => regal(p) === 'eigene')], ...Object.entries(gruppen()).map(([k, t]) => [k, t, alle.filter(p => regal(p) === k)])]
       .filter(x => x[2].length);
   };
-  const kreuze = () => faecher(sortiertNachRegal(sp.alle('produkt'))).map(([k, t]) => `<label class="schalter"><input type="checkbox" value="${k}" ${filter.has(k) ? 'checked' : ''}><span>${t}</span></label>`).join('');
+  const kreuze = () => faecher(sortiertNachRegal(sp.alle('produkt'))).map(([k, t]) => `<label class="schalter"><input type="checkbox" value="${k}" ${filter.has(k) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('');
   zettel({ titel: 'Was braucht ihr?', knopf: 'Fertig', speichern: () => {},
     inhalt: `<div class="auswahl"><div class="suchzeile"><input type="search" id="suche" enterkeyhint="done" autocomplete="off" placeholder="Suchen oder neu aufschreiben" aria-label="Suchen oder neu aufschreiben" maxlength="60"><button type="button" class="filterknopf" aria-label="Filter" aria-expanded="false" aria-controls="filter">${icon('filter')}<b hidden></b></button>
       <div class="filter" id="filter" role="group" aria-label="Nur zeigen" hidden><div id="kreuze">${kreuze()}</div><button type="button" class="knopf still" data-alles disabled>Alles zeigen</button></div></div><div id="regale">${inhalt()}</div></div>` });
@@ -277,10 +305,10 @@ aktion('auswahl', () => {
     if (!p) {
       const limo = l.LIMO.test(q), id = 'p-' + (q || sp.neueId());
       // Einen gelöschten mitgelieferten Artikel gibt es so zurück, wie er war.
-      sp.setze('produkt', PRODUKTE.find(x => x.id === id) || { name: n[0].toUpperCase() + n.slice(1), kat: limo ? 'getraenke' : 'lebensmittel', laden: null }, id); p = sp.hol('produkt', id);
+      sp.setze('produkt', PRODUKTE.find(x => x.id === id) || { name: n[0].toUpperCase() + n.slice(1), kat: limo ? 'getraenke' : 'lebensmittel', laden: null, ...(limo ? {} : einordnung(n)) }, id); p = sp.hol('produkt', id);
     }
     if (!offeneArtikel().some(a => a.produkt === p.id)) dazu(p);
-    frisch = regal(p) === 'eigene' ? p.id : null;
+    frisch = !da || regal(p) === 'eigene' ? p.id : null;
     neuZeigen();
   };
   feld.addEventListener('input', () => { suche = feld.value; regale.innerHTML = inhalt(); d.querySelector('.zettel-inhalt').scrollTop = 0; });
@@ -303,7 +331,11 @@ aktion('auswahl', () => {
     if (gehalten && e.detail) { gehalten = false; return; }
     if (e.target.closest('[data-holen]')) { sp.setze('produkt', weg.p, weg.p.id); weg.drauf.forEach(a => sp.setze('artikel', a)); weg = null; neuZeigen(); return; }
     if (e.target.closest('[data-neu]')) { anlegen(); return; }
-    if (e.target.closest('[data-ordnen]')) { ordnen = !ordnen; frisch = null; regale.innerHTML = inhalt(); return; }
+    if (e.target.closest('[data-ordnen]')) {
+      // Was wir erkennen, sortiert sich selbst ein. Nur der Rest bleibt zum Aussuchen stehen.
+      if (!ordnen) for (const p of sp.alle('produkt').filter(p => regal(p) === 'eigene')) { const o = einordnung(p.name); if (o.regal) ordneEin(p, o.regal); }
+      ordnen = !ordnen && sp.alle('produkt').some(p => regal(p) === 'eigene'); frisch = null; neuZeigen(); return;
+    }
     const p = sp.hol('produkt', e.target.closest('[data-p]')?.dataset.p); if (!p) return;
     const drauf = offeneArtikel().filter(a => a.produkt === p.id);
     if (drauf.length) drauf.forEach(a => { if (!neu.has(p.id)) entfernt.set(p.id, a); sp.loesche('artikel', a.id); vergiss(a.id); }); else dazu(p);
@@ -346,7 +378,7 @@ aktion('vorrat-auf', el => {
         : `<label class="feld"><span>Gekauft am</span><input type="date" name="gekauft" max="${heute()}"></label>`}
       ${p ? '<label class="schalter"><input type="checkbox" name="aus" value="1"><span>Nicht mehr im Blick behalten</span></label>' : ''}`,
     speichern: w => {
-      const id = p?.id || 'p-' + l.slug(w.name), basis = sp.hol('produkt', id) || { name: w.name, kat: 'haushalt', laden: null };
+      const id = p?.id || 'p-' + l.slug(w.name), basis = sp.hol('produkt', id) || { name: w.name, kat: 'haushalt', laden: null, ...einordnung(w.name) };
       const tage = w.zahl ? Math.round(+w.zahl * { t: 1, w: 7, m: 30 }[w.einheit]) : null;
       sp.setze('produkt', { ...basis, menge: w.menge, intervall: tage, vorrat: !w.aus, pauseBis: null }, id);
       if (w.gekauft) sp.setze('kauf', { produkt: id, datum: w.gekauft, menge: w.menge }, `kauf-${id}-${w.gekauft}`);

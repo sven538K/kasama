@@ -5,7 +5,7 @@ const drogerie = ['drogerie', 'haushalt', 'kind'];
 
 export const KATEGORIEN = {
   lebensmittel: 'Lebensmittel', getraenke: 'Getränke', drogerie: 'Drogerie', haushalt: 'Haushalt',
-  asia: 'Asia-Laden', kind: 'Kind', kleidung: 'Kleidung', baumarkt: 'Baumarkt', technik: 'Technik',
+  asia: 'Asia', kind: 'Kind', kleidung: 'Kleidung', baumarkt: 'Baumarkt', technik: 'Technik',
   sport: 'Sport', sonstiges: 'Sonstiges',
 };
 
@@ -45,13 +45,13 @@ export const LAEDEN = [
 // Regale der Schnellauswahl, in dieser Reihenfolge.
 export const REGALE = {
   obst: 'Obst und Gemüse', kuehl: 'Kühlregal', brot: 'Brot und Frühstück', fleisch: 'Fleisch und Fisch', vorrat: 'Kochen und Vorrat',
-  tk: 'Tiefkühl', suess: 'Süßes und Snacks', getraenke: 'Getränke', drogerie: 'Drogerie', haushalt: 'Haushalt', kind: 'Kind', asia: 'Asia-Laden',
+  tk: 'Tiefkühl', suess: 'Süßes und Snacks', getraenke: 'Getränke', drogerie: 'Drogerie', haushalt: 'Haushalt', kind: 'Kind', asia: 'Asia',
 };
 const R = (regal, kat, namen) => namen.map(n => ({ id: 'p-' + slug(n), name: n, kat, regal, laden: null }));
 export const PRODUKTE = [
   ...R('obst', 'lebensmittel', ['Zwiebeln', 'Knoblauch', 'Tomaten', 'Gurke', 'Paprika', 'Kartoffeln', 'Möhren', 'Salat', 'Brokkoli', 'Zucchini', 'Champignons', 'Ingwer', 'Bananen', 'Äpfel', 'Birnen', 'Weintrauben', 'Mandarinen', 'Zitronen', 'Beeren']),
-  ...R('kuehl', 'lebensmittel', ['Milch', 'Eier', 'Butter', 'Käse', 'Joghurt', 'Quark', 'Sahne', 'Frischkäse', 'Mozzarella']),
-  ...R('brot', 'lebensmittel', ['Brot', 'Brötchen', 'Toast', 'Müsli', 'Marmelade', 'Nutella', 'Honig', 'Kaffee', 'Tee']),
+  ...R('kuehl', 'lebensmittel', ['Milch', 'Butter', 'Käse', 'Joghurt', 'Quark', 'Sahne', 'Frischkäse', 'Mozzarella']),
+  ...R('brot', 'lebensmittel', ['Brot', 'Brötchen', 'Toast', 'Eier', 'Müsli', 'Marmelade', 'Nutella', 'Honig', 'Kaffee', 'Tee']),
   ...R('fleisch', 'lebensmittel', ['Hähnchen', 'Hackfleisch', 'Rindfleisch', 'Schweinefleisch', 'Wurst', 'Schinken', 'Fisch', 'Garnelen']),
   ...R('vorrat', 'lebensmittel', ['Nudeln', 'Mehl', 'Zucker', 'Salz', 'Öl', 'Essig', 'Tomatensoße', 'Thunfisch', 'Mais', 'Ketchup']),
   ...R('tk', 'lebensmittel', ['Pizza', 'Pommes', 'Fischstäbchen', 'TK-Gemüse', 'Eis']),
