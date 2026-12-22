@@ -12,11 +12,12 @@ export function pakete(vorher, jetzt) {
   const alt = new Set(vorher.map(m => m.id)), neu = jetzt.filter(m => !alt.has(m.id)), raus = [];
   // Die Probe geht nur an die Person, die sie ausgelöst hat.
   for (const m of neu.filter(m => m.an)) raus.push({ von: null, an: m.an, nachricht: { titel: kurz(m.titel, 100), text: kurz(m.text, 300), tag: kurz(m.tag, 120), tab: kurz(m.tab, 20), dringend: false } });
-  const fuerAndere = neu.filter(m => !m.an);
+  // Fünfmal "hat etwas hinzugefügt" ist eine Nachricht. Mit gruppe ersetzt sie auf dem Handy auch die vorige.
+  const fuerAndere = neu.filter(m => !m.an).filter((m, i, alle) => !m.gruppe || alle.findIndex(x => x.von === m.von && x.gruppe === m.gruppe && x.titel === m.titel) === i);
   for (const von of new Set(fuerAndere.map(m => m.von))) {
-    const m = fuerAndere.filter(x => x.von === von), dringend = m.some(x => x.dringend === true);
+    const m = fuerAndere.filter(x => x.von === von), dringend = neu.some(x => !x.an && x.von === von && x.dringend === true);
     raus.push({ von, nachricht: m.length === 1
-      ? { titel: kurz(m[0].titel, 100), text: kurz(m[0].text, 300), tag: kurz(m[0].tag, 120), tab: kurz(m[0].tab, 20), dringend }
+      ? { titel: kurz(m[0].titel, 100), text: kurz(m[0].text, 300), tag: kurz(m[0].gruppe ?? m[0].tag, 120), tab: kurz(m[0].tab, 20), dringend }
       : { titel: dringend ? `Heute noch und mehr: ${m.length} Einträge` : `${m.length} neue Einträge`, text: kurz([...m].sort((a, b) => !!b.dringend - !!a.dringend).map(x => x.titel).join('\n'), 600), tag: kurz(m[0].id, 120), tab: kurz(m[0].tab, 20), dringend } });
   }
   return raus;

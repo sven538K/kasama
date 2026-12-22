@@ -13,3 +13,9 @@ test('Nur Neues, je Person zusammengefasst, Dringendes oben', () => {
   const [q] = pakete([], [m('1', 'a', 'Milch'), m('2', 'a', 'Heute noch: Reis', true)]);
   assert.equal(q.nachricht.text, 'Heute noch: Reis\nMilch'); assert.match(q.nachricht.titel, /2 Einträge/);
 });
+test('Mehrmals hinzugefügt ist eine Nachricht, die die vorige ersetzt', () => {
+  const e = (id, von, dringend) => ({ ...m(id, von, 'Ada hat etwas der Einkaufsliste hinzugefügt', dringend), text: '', gruppe: 'einkauf' });
+  const p = pakete([], [e('1', 'a'), e('2', 'a', true), e('3', 'a')]);
+  assert.equal(p.length, 1); assert.deepEqual(p[0].nachricht, { titel: 'Ada hat etwas der Einkaufsliste hinzugefügt', text: '', tag: 'einkauf', tab: 'einkauf', dringend: true });
+  assert.match(pakete([], [e('1', 'a'), e('2', 'a'), m('3', 'a', 'Ada: Zoo')])[0].nachricht.titel, /2 neue Einträge/);
+});

@@ -18,12 +18,26 @@ export const baldLeer = () => {
 const leerText = r => r > 1 ? `reicht noch etwa ${r} Tage` : r === 1 ? 'morgen vermutlich leer' : r === 0 ? 'heute vermutlich leer' : 'vermutlich schon leer';
 const plan = art => l.planeTouren(art, laeden(), orte());
 
+// Wie oft? Früher stand das manchmal als bloße Zahl in der Menge. "18 kg" bleibt Größe und wird nicht gezählt.
+const nurZahl = m => /^\d{1,2}$/.test((m || '').trim()) ? Math.max(1, Number(m)) : 0;
+const anzahl = a => a.anzahl || nurZahl(a.menge) || 1;
+const groesse = a => nurZahl(a.menge) ? '' : a.menge || '';
+const mengeText = a => [anzahl(a) > 1 ? `${anzahl(a)} ×` : '', groesse(a)].filter(Boolean).join(' ');
+const zaehler = a => { const n = anzahl(a), k = (um, zeichen, text) => `<button data-a="anzahl" data-id="${esc(a.id)}" data-um="${um}" aria-label="${esc(a.name)}: ${text}" ${n + um < 1 || n + um > 99 ? 'disabled' : ''}>${zeichen}</button>`;
+  return `<div class="zaehler" role="group" aria-label="${esc(a.name)}: Anzahl">${k(-1, '−', 'eins weniger')}<span aria-live="polite">${n}</span>${k(1, '+', 'eins mehr')}</div>`; };
+aktion('anzahl', el => {
+  const { id, um } = el.dataset, a = sp.hol('artikel', id); if (!a) return;
+  sp.aendere('artikel', id, { anzahl: Math.min(99, Math.max(1, anzahl(a) + Number(um))), menge: groesse(a) });
+  // Die Liste wird neu gezeichnet: Der Fokus bleibt für Tastatur und Vorlesen am selben Knopf.
+  document.querySelector(`.zaehler [data-id="${CSS.escape(id)}"][data-um="${um}"]:not(:disabled)`)?.focus({ preventScroll: true });
+});
+
 /* ---------- Bausteine ---------- */
-export function artikelZeile(a, { laden = true, egal = true } = {}) {
-  const d = l.dringlichkeit(a, heute());
+export function artikelZeile(a, { laden = true, egal = true, zaehlen = false } = {}) {
+  const d = l.dringlichkeit(a, heute()), mitZaehler = zaehlen && !a.erledigt, klein = [a.marke, mitZaehler ? groesse(a) : mengeText(a)].filter(Boolean).join(', ');
   return `<li class="posten ${a.erledigt ? 'fertig' : ''}" data-wisch="${esc(a.id)}">${haken('artikel-ab', a.id, Boolean(a.erledigt), `${a.name} gekauft`)}
-    <div class="posten-text"><button class="posten-name" data-a="artikel-auf" data-id="${a.id}"><span class="strich">${esc(a.name)}</span>${a.marke || a.menge ? ` <small>${esc([a.marke, a.menge].filter(Boolean).join(', '))}</small>` : ''}</button>
-    ${a.erledigt ? '' : `<div class="klein">${a.wann ? `<span class="${d <= 1 ? 'eilig' : ''}">${wannText(a.wann)}</span>` : ''}${a.wichtig ? '<span class="eilig">wichtig</span>' : ''}${a.laden ? (laden ? `<span>${esc(ladenName(a.laden))}</span>` : '') : egal ? '<span>egal wo</span>' : ''}</div>`}</div>${punkt(a.von)}</li>`;
+    <div class="posten-text"><button class="posten-name" data-a="artikel-auf" data-id="${a.id}"><span class="strich">${esc(a.name)}</span>${klein ? ` <small>${esc(klein)}</small>` : ''}</button>
+    ${a.erledigt ? '' : `<div class="klein">${a.wann ? `<span class="${d <= 1 ? 'eilig' : ''}">${wannText(a.wann)}</span>` : ''}${a.wichtig ? '<span class="eilig">wichtig</span>' : ''}${a.laden ? (laden ? `<span>${esc(ladenName(a.laden))}</span>` : '') : egal ? '<span>egal wo</span>' : ''}</div>`}</div>${mitZaehler ? zaehler(a) : ''}${punkt(a.von)}</li>`;
 }
 export const leerKarten = liste => liste.map(({ p, s }) => `<li class="leerbald"><div><b>${esc(p.name)}</b><span>${leerText(s.rest)}, ihr kauft alle ${dauer(s.tage)}</span></div>
   <div class="paar"><button class="knopf" data-a="neu" data-id="${esc(p.id)}">Auf die Liste</button><button class="knopf still" data-a="reicht-noch" data-id="${esc(p.id)}">Reicht noch</button></div></li>`).join('');
@@ -42,7 +56,7 @@ function liste() {
   const { fest, egal, rest } = touren(offen), stufen = new Set(offen.map(a => l.dringlichkeit(a, heute())));
   // Umschalten lohnt nur, wenn beide Ansichten wirklich etwas anderes zeigen.
   const beides = offen.length > 1 && fest.length > 0 && stufen.size > 1, nachTour = beides ? sortierung === 'tour' : fest.length > 0 || stufen.size < 2;
-  const zeilen = (as, o) => `<ul>${as.sort(l.nachDringlichkeit(heute())).map(a => artikelZeile(a, o)).join('')}</ul>`;
+  const zeilen = (as, o) => `<ul>${as.sort(l.nachDringlichkeit(heute())).map(a => artikelZeile(a, { ...o, zaehlen: true })).join('')}</ul>`;
   let koerper = '';
   if (!offen.length) koerper = fertig.length ? '' : leer('Die Liste ist leer.');
   else if (nachTour) {
@@ -117,7 +131,7 @@ function artikelZettel(p, a = null) {
     inhalt: `<div class="gruppe" role="group"><span class="legende">Wo?</span>${ladenWahl({ ...p, laden: a ? a.laden : p.laden })}</div><p class="tipp" id="tourtipp"></p>
       <div class="gruppe" role="group"><span class="legende">Bis wann?</span>${wahl('wann', tage, eigen ? 'datum' : wann)}<input type="date" name="datum" aria-label="Datum" value="${eigen ? wann : ''}" min="${h}"></div>
       <div class="zwei"><label class="feld"><span>Marke</span><input name="marke" list="marken" maxlength="40" autocomplete="off" placeholder="Egal" value="${esc(a?.marke ?? p.marke ?? '')}"><datalist id="marken">${(p.marken || []).map(m => `<option value="${esc(m)}">`).join('')}</datalist></label>
-      <label class="feld"><span>Menge</span><input name="menge" maxlength="40" placeholder="z. B. 2 kg" value="${esc(a?.menge ?? p.menge ?? '')}"></label></div>
+      <label class="feld"><span>Menge</span><input name="menge" maxlength="40" placeholder="z. B. 2 kg" value="${esc(groesse(a ?? p))}"></label></div>
       <div class="zwei"><label class="feld"><span>Gehört zu</span><select name="gruppe">${gruppenWahl(regal(p))}</select></label><label class="schalter"><input type="checkbox" name="wichtig" value="1" ${a?.wichtig ? 'checked' : ''}><span>Wichtig</span></label></div>`,
     geaendert: f => {
       f.elements.datum.hidden = f.elements.wann.value !== 'datum'; f.elements.datum.required = !f.elements.datum.hidden;
@@ -136,24 +150,23 @@ function artikelZettel(p, a = null) {
       sp.setze('produkt', { ...rest, laden, kat: w.kat, marke, marken, ...(w.gruppe === regal(p) ? {} : { regal: w.gruppe }) }, p.id);
       // Gleiches Produkt doppelt? Dann den vorhandenen Eintrag anpassen.
       const da = a || offeneArtikel().find(x => x.produkt === p.id);
-      const neu = { ...da, produkt: p.id, name: p.name, kat: w.kat, laden, marke, menge: w.menge, wann: bis || null, wichtig: Boolean(w.wichtig), von: da?.von || ich(), erledigt: null };
+      const neu = { ...da, produkt: p.id, name: p.name, kat: w.kat, laden, marke, menge: groesse(w), anzahl: nurZahl(w.menge) || (da ? anzahl(da) : 1), wann: bis || null, wichtig: Boolean(w.wichtig), von: da?.von || ich(), erledigt: null };
       const aid = sp.setze('artikel', neu, da?.id);
       hinweis(da ? `${p.name} geändert` : `${p.name} steht auf der Liste`);
-      const eilig = bis && bis <= h;
-      if (!da || neu.wann !== da.wann || neu.laden !== da.laden || neu.wichtig !== da.wichtig || marke !== (da.marke || '')) melde({
-        titel: eilig ? `Heute noch: ${p.name}` : `${name(ich())}: ${p.name}`,
-        text: [marke, w.menge, laden ? ladenName(laden) : 'egal wo', bis && !eilig ? `bis ${wannText(bis)}` : '', w.wichtig ? 'wichtig' : ''].filter(Boolean).join(', '),
-        dringend: Boolean(eilig), tag: aid, tab: 'einkauf' });
+      if (!da) meldeNeu(aid, Boolean(bis && bis <= h));
     },
   });
 }
+
+// Nur Neues meldet sich, spätere Änderungen nicht. Mehrere gleiche Meldungen fasst scripts/senden.mjs zu einer zusammen.
+const meldeNeu = (id, dringend = false) => melde({ titel: `${name(ich())} hat etwas der Einkaufsliste hinzugefügt`, text: '', dringend, tag: id, gruppe: 'einkauf', tab: 'einkauf' });
 
 /* ---------- Schnell hinzufügen: ein Tipp, fertig ---------- */
 // Laden und Marke kommen vom letzten Mal, die Menge nur bei Vorräten mit üblicher Menge. Genaueres trägt man bei Bedarf in der Liste nach.
 function schnellDazu(p) {
   const da = offeneArtikel().find(a => a.produkt === p.id); if (da) return da.id;
-  const id = sp.setze('artikel', { produkt: p.id, name: p.name, kat: p.kat, laden: p.laden || null, marke: p.marke || '', menge: p.menge || '', wann: null, wichtig: false, von: ich(), erledigt: null });
-  melde({ titel: `${name(ich())}: ${p.name}`, text: [p.marke, p.menge, p.laden ? ladenName(p.laden) : 'egal wo'].filter(Boolean).join(', '), dringend: false, tag: id, tab: 'einkauf' });
+  const id = sp.setze('artikel', { produkt: p.id, name: p.name, kat: p.kat, laden: p.laden || null, marke: p.marke || '', menge: groesse(p), anzahl: anzahl(p), wann: null, wichtig: false, von: ich(), erledigt: null });
+  meldeNeu(id);
   return id;
 }
 aktion('neu', el => { const p = sp.hol('produkt', el.dataset.id); if (!p) return; const id = schnellDazu(p); hinweis(`${p.name} steht auf der Liste`, () => { sp.loesche('artikel', id); vergiss(id); }); });
@@ -261,7 +274,7 @@ aktion('artikel-ab', el => {
   const a = sp.hol('artikel', el.dataset.id); if (!a) return;
   const kid = 'kauf-' + a.id;
   if (a.erledigt) { sp.loesche('kauf', kid); sp.aendere('artikel', a.id, { erledigt: null }); return; }
-  sp.setze('kauf', { produkt: a.produkt, datum: heute(), menge: a.menge || '' }, kid);
+  sp.setze('kauf', { produkt: a.produkt, datum: heute(), menge: mengeText(a) }, kid);
   sp.aendere('artikel', a.id, { erledigt: heute() });
   hinweis(`${a.name} gekauft`, () => { sp.loesche('kauf', kid); sp.aendere('artikel', a.id, { erledigt: null }); });
 });
