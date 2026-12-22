@@ -56,12 +56,10 @@ h3 { font: 600 .9rem/1.3 var(--text); color: var(--blei); margin: 12px 0 0; }
 .knopf:active { opacity: .75; } .knopf:disabled { opacity: .5; }
 .textknopf { font-weight: 600; font-size: .9rem; color: var(--primaer); min-height: 44px; margin-left: 8px; }
 .paar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .paar > .knopf { flex: 1 1 auto; width: auto; }
-/* Knöpfe teilen sich immer die ganze Breite: drei je Zeile, bleiben am Ende welche übrig, werden die letzten breiter. */
-.chips, .wahl { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; } :is(.chips, .wahl) > * { grid-column: span 2; margin: 0; }
-:is(.chips, .wahl) > :nth-child(3n + 1 of :not([hidden])):nth-last-child(4 of :not([hidden])), :is(.chips, .wahl) > :nth-child(3n + 1 of :not([hidden])):nth-last-child(4 of :not([hidden])) ~ *,
-:is(.chips, .wahl) > :nth-child(3n + 1 of :not([hidden])):nth-last-child(2 of :not([hidden])), :is(.chips, .wahl) > :nth-child(3n + 1 of :not([hidden])):nth-last-child(2 of :not([hidden])) ~ * { grid-column: span 3; }
-:is(.chips, .wahl) > :nth-child(1 of :not([hidden])):nth-last-child(1 of :not([hidden])), .ideen .chips > * { grid-column: 1 / -1; }
-.chip { position: relative; display: flex; align-items: center; justify-content: center; text-align: center; gap: 6px; min-height: 44px; padding: 4px 6px; border-radius: 22px; font-size: .93rem; line-height: 1.2; hyphens: auto; overflow-wrap: anywhere; background: color-mix(in srgb, var(--tab) 50%, var(--papier)); color: var(--tinte); text-decoration: none; font-weight: 550; }
+/* Knöpfe sind so breit wie ihr Wort und füllen zusammen jede Zeile. Die Umbrüche rechnet js/packen.js aus. */
+.chips, .wahl { display: flex; flex-wrap: wrap; gap: 7px; } :is(.chips, .wahl) > * { flex: 1 1 auto; min-width: 60px; max-width: 100%; margin: 0; }
+.misst > * { flex: 0 0 auto !important; white-space: nowrap; } .misst > *, .misst span { font-weight: 600 !important; } /* fett messen, dann passt auch der ausgewählte Zustand */
+.chip { position: relative; display: flex; align-items: center; justify-content: center; text-align: center; gap: 6px; min-height: 44px; padding: 4px 14px; border-radius: 22px; font-size: .93rem; line-height: 1.2; hyphens: auto; overflow-wrap: anywhere; background: color-mix(in srgb, var(--tab) 50%, var(--papier)); color: var(--tinte); text-decoration: none; font-weight: 550; }
 .chip:active { background: var(--tab); } .chip.neu { background: var(--primaer); color: var(--auf-primaer); }
 .leer { margin-top: 14px; color: var(--blei); }
 
@@ -110,13 +108,13 @@ mark, .marker { background: var(--angebot); color: var(--tinte); font-weight: 65
 .zettel form { display: flex; flex-direction: column; max-height: 92dvh; container-type: inline-size; } .zettel header { display: flex; justify-content: space-between; align-items: center; padding: 14px 10px 4px var(--d); } .zettel h2 { font-size: 1.35rem; }
 .zettel footer { display: flex; gap: 10px; padding: 10px var(--d) max(var(--d), env(safe-area-inset-bottom)); } .zettel footer .knopf { flex: 1; } .zettel footer .stark { flex: 2; min-height: 50px; } .zettel footer:empty { padding: 6px; }
 /* Schmal: Beschriftung über dem Feld, näher am eigenen Feld als am nächsten */
-.zettel-inhalt { padding: 8px var(--d); overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(12px, 1.7dvh, 22px); } .zwei > .schalter { align-self: end; min-height: 48px; } .zettel section > h3 { margin: 0 0 4px; }
+.zettel-inhalt { padding: 8px var(--d); overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(12px, 1.7dvh, 22px); } .zwei > .schalter { align-self: end; min-height: 48px; } .zwei:has(> .schalter) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .zettel section > h3 { margin: 0 0 4px; }
 .feld { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; } .gruppe { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; } .legende, .feld > span { font-weight: 600; font-size: .92rem; }
 .zwei { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: end; }
 input:not([type=radio], [type=checkbox], [type=search], [type=file]), select { width: 100%; min-width: 0; height: 48px; border: 1px solid var(--rand); border-radius: var(--innen, 12px); background: #fff; padding: 0 13px; appearance: none; }
 select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23625F78' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") right 10px center / 20px no-repeat #fff; padding-right: 34px; }
 .wahl label { position: relative; cursor: pointer; } .wahl input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-.wahl .textknopf { text-align: center; } .wahl span { display: grid; place-items: center; text-align: center; height: 100%; min-height: 44px; line-height: 1.2; padding: 4px 8px; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--rand); font-weight: 500; } .wahl input:checked + span { background: var(--w, var(--tab)); box-shadow: inset 0 0 0 1.5px var(--tinte); font-weight: 600; } .wahl input:focus-visible + span { outline: 2.5px solid var(--primaer); outline-offset: 2px; }
+.wahl .textknopf { text-align: center; } .wahl span { display: grid; place-items: center; text-align: center; height: 100%; min-height: 44px; line-height: 1.2; padding: 4px 14px; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--rand); font-weight: 500; } .wahl input:checked + span { background: var(--w, var(--tab)); box-shadow: inset 0 0 0 1.5px var(--tinte); font-weight: 600; } .wahl input:focus-visible + span { outline: 2.5px solid var(--primaer); outline-offset: 2px; }
 .schalter { display: flex; align-items: center; gap: 10px; font-weight: 550; min-height: 44px; } .schalter input { width: 22px; height: 22px; accent-color: var(--primaer); }
 .tipp { font-size: .92rem; color: var(--blei); } #tourtipp { display: flex; gap: 8px; color: var(--tinte); background: color-mix(in srgb, var(--tab) 45%, var(--papier)); border-radius: var(--innen); padding: 11px 13px; } #tourtipp:empty { display: none; }
 /* Breit: Beschriftung links, alle Zeilen teilen dieselbe Spalte */

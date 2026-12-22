@@ -8,6 +8,7 @@ import { fuelle, raeumeAuf } from './fotos.js';
 import { dringlichkeit } from './logik.js';
 import { wischen } from './wischen.js';
 import { updatesStarten } from './update.js';
+import { packenStarten } from './packen.js';
 
 const TABS = {
   heute: ['Heute', kal.start], einkauf: ['Einkauf', einkauf.einkauf], termine: ['Termine', kal.termine],
@@ -29,6 +30,7 @@ function zeichne() {
 const wechsle = () => { const neu = ausHash(); if (neu !== tab) { tab = neu; zeichne(); blatt.scrollTop = 0; blatt.focus({ preventScroll: true }); } };
 [einkauf, kal, einst].forEach(m => m.verbinde(zeichne));
 wischen(blatt, einkauf.artikelWeg);
+packenStarten();
 aktion('tab', el => { location.hash = el.dataset.id; });
 
 addEventListener('hashchange', wechsle);
