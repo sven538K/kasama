@@ -69,14 +69,18 @@ function vorratSeite() {
 function ladenSeite() {
   const alle = laeden();
   const gruppe = (titel, id, ls) => `<section class="ort"><header><h2>${icon('ort')}${esc(titel)}</h2>${id ? `<button class="textknopf" data-a="ort-auf" data-id="${esc(id)}">Umbenennen</button>` : ''}</header><p class="chips">${ls.map(x => `<button class="chip" data-a="laden-auf" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('') || 'Noch kein Laden hier.'}</p></section>`;
-  const links = alle.filter(x => /^https:\/\//.test(x.prospekt || ''));
   const ohne = alle.filter(x => !x.orte.some(o => sp.hol('ort', o)));
   return `<p class="einleitung">Läden am selben Ort landen in einer Tour.</p>${orte().map(o => gruppe(o.name, o.id, alle.filter(x => x.orte.includes(o.id)))).join('')}${ohne.length ? gruppe('Einzeln', '', ohne) : ''}
-    <div class="paar"><button class="knopf" data-a="laden-auf" data-id="">${icon('plus')}Laden</button><button class="knopf" data-a="ort-auf" data-id="">${icon('plus')}Ort</button></div>
-    ${links.length ? `<section class="quellen"><h2>Prospekte ansehen</h2><p class="chips">${links.map(x => `<a class="chip" href="${esc(x.prospekt)}" target="_blank" rel="noopener noreferrer">${esc(x.name)}</a>`).join('')}</p></section>` : ''}`;
+    <div class="paar"><button class="knopf" data-a="laden-auf" data-id="">${icon('plus')}Laden</button><button class="knopf" data-a="ort-auf" data-id="">${icon('plus')}Ort</button></div>`;
 }
 
-const SEITEN = { liste: ['Liste', liste], vorrat: ['Vorrat', vorratSeite], laeden: ['Läden', ladenSeite] };
+function prospektSeite() {
+  const links = laeden().filter(x => /^https:\/\//.test(x.prospekt || ''));
+  return links.length ? `<p class="einleitung">Öffnet die Seite des Ladens mit Angeboten und Prospekten.</p><p class="chips">${links.map(x => `<a class="chip" href="${esc(x.prospekt)}" target="_blank" rel="noopener noreferrer">${esc(x.name)}</a>`).join('')}</p>`
+    : leer('Kein Prospekt hinterlegt.');
+}
+
+const SEITEN = { liste: ['Liste', liste], prospekte: ['Prospekte', prospektSeite], vorrat: ['Vorrat', vorratSeite], laeden: ['Läden', ladenSeite] };
 export const einkauf = () => `<h1>Einkauf</h1><div class="unterreiter" role="group" aria-label="Einkauf">${Object.entries(SEITEN).map(([k, [t]]) => `<button data-a="ansicht" data-id="${k}" aria-pressed="${k === ansicht}">${t}</button>`).join('')}</div>${SEITEN[ansicht][1]()}`;
 
 /* ---------- Aktionen ---------- */
