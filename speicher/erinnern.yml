@@ -1,0 +1,18 @@
+# Liegt im privaten Repository unter .github/workflows/. Diese Datei hier ist die Vorlage.
+name: Morgens erinnern
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7 5 * * *'
+permissions: { contents: read }
+jobs:
+  erinnern:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: sven538K/kasama, path: app, persist-credentials: false }
+      - run: npm install --prefix app --no-save --no-audit --no-fund --silent web-push@3.6.7
+      - env: { VAPID_PRIVATE: '${{ secrets.VAPID_PRIVATE }}' }
+        run: node app/scripts/erinnern.mjs

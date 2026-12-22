@@ -1,35 +1,37 @@
 # Kasama
 
 Familien-App für Einkauf, Termine, Aufgaben und Planung. Läuft als Web-App über GitHub Pages und kommt auf den Home-Bildschirm.
-Im Code stehen keine Namen und keine Einträge. Die liegen nur auf euren Handys und in eurer eigenen Datenbank.
+Im Code stehen keine Namen und keine Einträge. Die liegen nur auf euren Handys und in eurem privaten Repository.
 
-Die Teile bauen aufeinander auf, ihr könnt aber nach jedem aufhören:
-nach Teil 1 läuft die App auf jedem Handy für sich, nach Teil 2 gemeinsam, nach Teil 3 mit Mitteilungen.
+## So funktioniert es
+- Dieses Repository ist öffentlich und enthält nur die App. Adresse: https://sven538k.github.io/kasama/
+- Eure Einträge und Fotos liegen im **privaten** Repository `kasama-daten`. Beide Handys lesen und schreiben dort mit demselben Schlüssel.
+- Neue Einträge lösen dort eine GitHub Action aus, die das andere Handy benachrichtigt. Morgens kommt eine Übersicht.
 
-## Teil 1: App online stellen
-1. [Settings > Pages](https://github.com/sven538K/kasama/settings/pages) öffnen und bei **Source** "GitHub Actions" wählen.
-2. [Actions > Seite und Prospekte](https://github.com/sven538K/kasama/actions/workflows/seite.yml) öffnen, **Run workflow** und noch einmal den grünen Knopf drücken.
-3. Etwa zwei Minuten warten, bis ein grüner Haken erscheint. Ein älterer Lauf mit rotem Kreuz ist normal: Da war Pages noch aus.
-4. Auf dem iPhone in **Safari** https://sven538k.github.io/kasama/ öffnen, **Teilen > Zum Home-Bildschirm**, danach nur noch von dort starten.
+## 1. Schlüssel erstellen
+1. [Neuen Schlüssel anlegen](https://github.com/settings/personal-access-tokens/new) (GitHub: Settings > Developer settings > Fine-grained tokens).
+2. **Token name:** `Kasama`. **Expiration:** 1 Jahr.
+3. **Repository access:** "Only select repositories", dann nur `kasama-daten` auswählen.
+4. **Permissions > Repositories > Add permissions:** `Contents`, dann auf **Read and write** stellen. Mehr nicht.
+5. **Generate token** und den Schlüssel (`github_pat_…`) kopieren. GitHub zeigt ihn nur einmal.
 
-## Teil 2: Gemeinsame Liste (Supabase)
-1. Auf [supabase.com](https://supabase.com) ein kostenloses Konto anlegen, dann **New project**, Region Frankfurt. Das Datenbank-Passwort gut aufheben.
-2. **SQL Editor**: den ganzen Inhalt von [schema.sql](supabase/schema.sql) einfügen und **Run** drücken.
-3. **Authentication > Sign In / Providers**: "Allow new users to sign up" **ausschalten** und speichern.
-4. **Authentication > Users > Add user**: zwei Konten anlegen, für jeden eins, mit starkem Passwort und bestätigter E-Mail (Auto Confirm).
-5. **SQL Editor**: [mitglieder.sql](supabase/mitglieder.sql) einfügen und **Run**. Das Ergebnis muss 2 sein.
-6. Projekt-Adresse (`https://….supabase.co`) und **Publishable key** kopieren und in [js/config.js](js/config.js) bei `SUPABASE_URL` und `SUPABASE_KEY` eintragen. Nie den **secret** Key: Der darf in keine Datei.
-7. App auf beiden Handys neu öffnen und unter Einstellungen anmelden (steht dort oder erscheint gleich beim Start).
+## 2. Erstes iPhone
+1. In **Safari** https://sven538k.github.io/kasama/ öffnen, Teilen > **Zum Home-Bildschirm**, danach nur noch von dort starten.
+2. Eure Namen eintragen.
+3. Einstellungen (oben rechts) > **Handys verbinden**, Schlüssel einfügen.
+4. Einstellungen > **Mitteilungen einschalten**.
 
-Das kostenlose Projekt pausiert nach einer Woche ohne Nutzung. Der tägliche Erinnerungslauf aus Teil 3 greift jeden Tag darauf zu.
+## 3. Zweites iPhone
+1. Auf dem ersten Handy Einstellungen > **Schlüssel kopieren** und direkt weitergeben, am besten per AirDrop.
+2. Auf dem zweiten Handy die App genauso auf den Home-Bildschirm legen und öffnen.
+3. **Ich habe schon einen Schlüssel** antippen, einfügen und den eigenen Namen wählen.
+4. Einstellungen > **Mitteilungen einschalten**.
 
-## Teil 3: Mitteilungen
-Dafür muss auf dem Mac Node.js installiert sein.
-1. Im Terminal `npx web-push generate-vapid-keys` ausführen. Den Public Key in [js/config.js](js/config.js) bei `VAPID_PUBLIC` eintragen, den Private Key geheim halten.
-2. Supabase, **Edge Functions > Secrets**, vier Werte anlegen: `VAPID_PUBLIC`, `VAPID_PRIVATE`, `VAPID_KONTAKT` (`mailto:` plus eure Adresse) und `ERINNERUNG_GEHEIM` (langer Zufallstext).
-3. Im Projektordner `npx supabase login` und danach `npx supabase functions deploy push --project-ref <projekt>` ausführen. `<projekt>` ist der Teil der Projekt-Adresse vor `.supabase.co`.
-4. GitHub, [Secrets and variables > Actions](https://github.com/sven538K/kasama/settings/secrets/actions), drei Werte anlegen: `SUPABASE_URL`, `SUPABASE_GEHEIM` (der secret Key) und `ERINNERUNG_GEHEIM` (derselbe Text wie in Schritt 2).
-5. Auf beiden iPhones die App vom Home-Bildschirm öffnen, dann Einstellungen > Mitteilungen einschalten.
+## Gut zu wissen
+- Wer den Schlüssel hat, kann alles in `kasama-daten` lesen und ändern. Handy verloren? Schlüssel auf GitHub löschen, neuen anlegen, in den Einstellungen eintragen.
+- Nach einem Jahr läuft der Schlüssel ab. Die App sagt Bescheid, bis dahin geht nichts verloren.
+- Jede Änderung bleibt in der Historie des privaten Repositorys. Das ist eure Sicherung, heißt aber auch: Gelöschte Fotos sind dort weiter auffindbar.
+- Mitteilungen brauchen meist etwa eine Minute.
 
 ## Prospekte
 Sonntags um 16:17 UTC und montags um 4:23 UTC. Automatisch: Aldi Nord, Penny, Lidl (nur Getränke, Drogerie und Kindersachen).
@@ -38,3 +40,4 @@ Rewe, Edeka, Netto und Go Asia blocken automatische Abrufe, Rossmann erlaubt sie
 ## Entwickeln
 `npm start` startet die App auf Port 4173, `npm test` prüft die Logik, `npm run prospekte` holt Angebote.
 Nach Änderungen an Dateien in `sw.js` die Nummer hinter `kasama-` erhöhen.
+Die Vorlagen für die Abläufe im privaten Repository liegen in `speicher/`.

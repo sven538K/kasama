@@ -2,8 +2,8 @@ import * as sp from './speicher.js';
 import * as einkauf from './einkauf.js';
 import * as kal from './kalender.js';
 import * as einst from './einstellungen.js';
-import { starten } from './abgleich.js';
-import { aktionen, aktion, esc, name, icon, heute, zettelStarten, werte } from './ui.js';
+import { starten, zustand } from './abgleich.js';
+import { aktionen, aktion, hinweis, esc, name, icon, heute, zettelStarten, werte } from './ui.js';
 import { fuelle, raeumeAuf } from './fotos.js';
 import { dringlichkeit } from './logik.js';
 
@@ -46,6 +46,8 @@ blatt.addEventListener('submit', async e => {
 let tagJetzt = heute();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && tagJetzt !== heute()) { tagJetzt = heute(); einkauf.ladeAngebote().then(zeichne); } });
 
+let gewarnt = false;
+addEventListener('abgleich', () => { if (zustand.abgelehnt && !gewarnt) { gewarnt = true; hinweis('Euer Schlüssel ist abgelaufen. Trag in den Einstellungen einen neuen ein.', null, 12000); } });
 sp.beiAenderung(zeichne);
 zettelStarten(); zeichne(); starten();
 import('./abgleich.js').then(a => { if (!a.eingerichtet) raeumeAuf().catch(() => {}); });

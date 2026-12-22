@@ -95,9 +95,9 @@ aktion('foto-gross', async el => {
 aktion('bild-zu', () => document.getElementById('bild').close());
 
 let uhr, rueck = null;
-export function hinweis(text, zurueck = null) {
+export function hinweis(text, zurueck = null, dauer = zurueck ? 6000 : 3000) {
   const h = document.getElementById('hinweis'); rueck = zurueck; clearTimeout(uhr);
   h.innerHTML = `<span>${esc(text)}</span>${zurueck ? '<button data-a="zurueck">Rückgängig</button>' : ''}`;
-  h.classList.add('da'); uhr = setTimeout(() => h.classList.remove('da'), zurueck ? 6000 : 3000);
+  h.classList.add('da'); uhr = setTimeout(() => h.classList.remove('da'), dauer);
 }
 aktion('zurueck', () => { rueck?.(); rueck = null; document.getElementById('hinweis').classList.remove('da'); });

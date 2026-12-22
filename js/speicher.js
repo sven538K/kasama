@@ -34,16 +34,18 @@ export const hol = (art, id) => {
   if (e) return e.geloescht || e.art !== art ? null : { ...e.daten, id };
   return (START[art] || []).find(s => s.id === id) || null;
 };
+// Wer eine Änderung schon gesehen hat und dann selbst ändert, gewinnt immer, auch wenn eine Handy-Uhr falsch geht.
+const zeit = id => Math.max(Date.now(), (eintraege.get(id)?.geaendert || 0) + 1);
 export function setze(art, daten, id = daten.id || neueId()) {
   const { id: _, ...rest } = daten;
-  eintraege.set(id, { id, art, daten: rest, geaendert: Date.now(), geloescht: false });
+  eintraege.set(id, { id, art, daten: rest, geaendert: zeit(id), geloescht: false });
   offen.add(id); sichere();
   return id;
 }
 export const aendere = (art, id, neu) => { const alt = hol(art, id); if (alt) setze(art, { ...alt, ...neu }, id); };
 export function loesche(art, id) {
   const alt = hol(art, id); if (!alt) return null;
-  eintraege.set(id, { id, art, daten: {}, geaendert: Date.now(), geloescht: true });
+  eintraege.set(id, { id, art, daten: {}, geaendert: zeit(id), geloescht: true });
   offen.add(id); sichere();
   return alt;
 }
@@ -61,6 +63,8 @@ export function uebernimm(liste) {
   }
   if (neu) sichere(true, false);
 }
+export function erzwinge(e) { eintraege.set(e.id, e); offen.delete(e.id); sichere(true, false); }
+export function alleOffen() { for (const id of eintraege.keys()) offen.add(id); sichere(false); }
 export function gesendet(liste) {
   for (const e of liste) if (eintraege.get(e.id)?.geaendert === e.geaendert) offen.delete(e.id);
   sichere(false);

@@ -1,3 +1,0 @@
-# Die Funktion prüft Anmeldung und Mitgliedschaft selbst, siehe functions/push/index.ts
-[functions.push]
-verify_jwt = false

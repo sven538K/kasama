@@ -1,0 +1,19 @@
+# Liegt im privaten Repository unter .github/workflows/. Diese Datei hier ist die Vorlage.
+name: Mitteilungen
+on:
+  push: { branches: [main], paths: [meldungen.json] }
+permissions: { contents: read }
+jobs:
+  senden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - uses: actions/checkout@v4
+        with: { repository: sven538K/kasama, path: app, persist-credentials: false }
+      - run: npm install --prefix app --no-save --no-audit --no-fund --silent web-push@3.6.7
+      - env: { VAPID_PRIVATE: '${{ secrets.VAPID_PRIVATE }}' }
+        run: |
+          git show HEAD~1:meldungen.json > vorher.json 2>/dev/null || echo '{}' > vorher.json
+          node app/scripts/senden.mjs vorher.json

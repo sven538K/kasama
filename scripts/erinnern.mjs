@@ -1,8 +1,10 @@
 // Morgens eine Zusammenfassung: Was ist heute dran, was wird leer?
-// Gibt absichtlich nichts Persönliches aus, denn die Protokolle bei GitHub sind öffentlich.
+// Läuft im privaten Repository, siehe speicher/erinnern.yml. Gibt trotzdem nichts Persönliches aus.
 import { plusTage, vorkommen, vorratStatus } from '../js/logik.js';
 import { PRODUKTE } from '../js/daten.js';
 import { pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { verschicke } from './senden.mjs';
 
 export function zusammenfassung(zeilen, heute) {
   const art = a => zeilen.filter(e => e.art === a && !e.geloescht).map(e => ({ ...e.daten, id: e.id }));
@@ -25,19 +27,8 @@ export function zusammenfassung(zeilen, heute) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { SUPABASE_URL: url, SUPABASE_GEHEIM: key, ERINNERUNG_GEHEIM: geheim } = process.env;
-  if (!url || !key || !geheim) { console.log('Erinnerungen sind noch nicht eingerichtet.'); process.exit(0); }
   const heute = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date());
-  const zeilen = [];
-  for (let ab = 0; ;) {
-    const r = await fetch(`${url}/rest/v1/eintraege?select=id,art,daten,geloescht,stand&stand=gt.${ab}&order=stand.asc&limit=1000`, { headers: { apikey: key, ...(key.startsWith('eyJ') && { authorization: `Bearer ${key}` }) } });
-    if (!r.ok) throw new Error(`Datenbank antwortet mit ${r.status}`);
-    const d = await r.json(); zeilen.push(...d); if (d.length < 1000) break; ab = d.at(-1).stand;
-  }
-  const teile = zusammenfassung(zeilen, heute);
-  if (teile.length) {
-    const r = await fetch(`${url}/functions/v1/push`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-erinnerung': geheim }, body: JSON.stringify({ titel: 'Das steht an', text: teile.join('\n'), tag: 'morgen', tab: 'heute' }) });
-    if (!r.ok) throw new Error(`Push antwortet mit ${r.status}`);
-  }
-  console.log('Fertig.');
+  const teile = zusammenfassung(JSON.parse(readFileSync('data.json', 'utf8')).eintraege, heute);
+  if (teile.length) await verschicke(null, { titel: 'Das steht an', text: teile.join('\n'), tag: 'morgen', tab: 'heute' });
+  console.log(teile.length ? 'Fertig.' : 'Heute steht nichts an.');
 }

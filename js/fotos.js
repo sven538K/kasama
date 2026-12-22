@@ -1,4 +1,4 @@
-// Fotos liegen in IndexedDB auf dem Gerät und, falls eingerichtet, im privaten Supabase-Speicher.
+// Fotos liegen in IndexedDB auf dem Gerät und, falls eingerichtet, im privaten GitHub-Repository.
 // Beim Verkleinern wird das Bild neu geschrieben. Dabei fallen Standortdaten der Kamera weg.
 import { geraet, alle, neueId } from './speicher.js';
 

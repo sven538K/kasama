@@ -1,5 +1,3 @@
-// Diese drei Werte dürfen öffentlich sein. Geheime Schlüssel gehören NIE hierher.
-// Solange die Felder leer sind, läuft die App nur auf dem eigenen Gerät.
-export const SUPABASE_URL = '';
-export const SUPABASE_KEY = ''; // "publishable" bzw. "anon" Key
-export const VAPID_PUBLIC = '';
+// Darf alles öffentlich sein. Der Zugangsschlüssel gehört NIE hierher, er wird nur in der App eingegeben.
+export const DATEN_REPO = 'sven538K/kasama-daten'; // privates Repository mit euren Einträgen
+export const VAPID_PUBLIC = 'BINwW8Ie8bqSUVTSxdW9hMVy-ZS6nvgxe1pzkP0nH8pbGtfoLNusKG07S6gyTTEhicRwtKtKgpGeVXVj53mXszw';

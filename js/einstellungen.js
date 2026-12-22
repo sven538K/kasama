@@ -3,37 +3,50 @@ import * as ab from './abgleich.js';
 import { esc, familie, ich, name, wahl, icon, aktion, zettel, zettelZu, hinweis } from './ui.js';
 
 const namenFelder = f => [['a', 'Dein Name'], ['b', 'Partnerin oder Partner'], ['k', 'Euer Kind']].map(([k, t]) => `<label class="feld"><span>${t}</span><input name="${k}" required maxlength="20" autocomplete="off" value="${esc(f[k])}"></label>`).join('');
-const anmeldeFelder = '<label class="feld"><span>E-Mail</span><input name="email" type="email" autocomplete="username" required></label><label class="feld"><span>Passwort</span><input name="passwort" type="password" autocomplete="current-password" required></label>';
+const schluesselFeld = '<label class="feld"><span>Schlüssel</span><input name="schluessel" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>';
+let mitSchluessel = false;
 
 let zeichne = () => {}; export const verbinde = f => { zeichne = f; };
-export const brauchtEinrichtung = () => !ich() || !familie().a || (ab.eingerichtet && !ab.zustand.angemeldet && !sp.geraet.get('ohne-konto'));
+export const brauchtEinrichtung = () => !ich() || !familie().a;
 
 export function willkommen() {
   const kopf = t => `<div class="willkommen"><h1>Kasama</h1><p>${t}</p>`;
-  if (ab.eingerichtet && !ab.zustand.angemeldet) return `${kopf('Melde dich an, damit ihr dieselbe Liste seht.')}<form data-f="login">${anmeldeFelder}<p class="fehler" role="alert" hidden></p><button class="knopf stark">Anmelden</button></form></div>`;
+  if (mitSchluessel) return `${kopf('Füg den Schlüssel vom anderen Handy ein. Dann seht ihr dieselbe Liste.')}<form data-f="verbinden">${schluesselFeld}<p class="fehler" role="alert" hidden></p><button class="knopf stark">Verbinden</button></form><button class="textknopf" data-a="ohne-schluessel">Zurück</button></div>`;
   if (familie().a) return `${kopf('Wer benutzt dieses Handy?')}<div class="paar">${['a', 'b'].map(p => `<button class="knopf stark" data-a="ich-bin" data-id="${p}">${esc(name(p))}</button>`).join('')}</div></div>`;
-  return `${kopf('Euer gemeinsames Heft für Einkauf, Termine und alles dazwischen. Wer schreibt hier mit?')}<form data-f="namen">${namenFelder(familie())}<button class="knopf stark">Heft aufschlagen</button></form></div>`;
+  return `${kopf('Euer gemeinsames Heft für Einkauf, Termine und alles dazwischen. Wer schreibt hier mit?')}<form data-f="namen">${namenFelder(familie())}<button class="knopf stark">Heft aufschlagen</button></form>${ab.eingerichtet ? '<button class="textknopf" data-a="mit-schluessel">Ich habe schon einen Schlüssel</button>' : ''}</div>`;
 }
-aktion('ich-bin', el => { sp.geraet.set('ich', el.dataset.id); zeichne(); });
+aktion('ich-bin', el => { sp.geraet.set('ich', el.dataset.id); zeichne(); ab.pushZuordnen().catch(() => {}); });
+aktion('mit-schluessel', () => { mitSchluessel = true; zeichne(); });
+aktion('ohne-schluessel', () => { mitSchluessel = false; zeichne(); });
 export const formulare = {
   namen: w => { sp.geraet.set('ich', 'a'); sp.setze('einst', { a: w.a, b: w.b, k: w.k }, 'einst-familie'); zeichne(); },
-  login: async w => { await ab.anmelden(w.email, w.passwort); zeichne(); },
+  verbinden: async w => { await ab.verbinden(w.schluessel); mitSchluessel = false; zeichne(); },
 };
 
 aktion('einstellungen', async () => {
-  const an = ab.zustand.angemeldet && await ab.pushAn().catch(() => false), z = ab.zustand;
+  const an = ab.zustand.verbunden && await ab.pushAn().catch(() => false), z = ab.zustand;
   zettel({ titel: 'Einstellungen',
     inhalt: `${namenFelder(familie())}<div class="gruppe" role="group"><span class="legende">Dieses Handy gehört</span>${wahl('ich', [['a', name('a'), 'wer-a'], ['b', name('b'), 'wer-b']], ich())}</div>
-      <section><h3>Abgleich</h3>${!ab.eingerichtet ? '<p>Noch nicht eingerichtet. Einträge bleiben auf diesem Gerät. Die Anleitung steht in der README.</p>' : z.fehler ? `<p class="fehler">${esc(z.fehler)}</p>` : `<p>${z.angemeldet ? 'Verbunden.' : 'Nicht angemeldet.'}${sp.offen.size ? ` ${sp.offen.size} Einträge warten auf Netz.` : ''}</p>`}
-      ${z.angemeldet ? `<div class="paar"><button type="button" class="knopf" data-a="push">${an ? 'Mitteilungen ausschalten' : 'Mitteilungen einschalten'}</button><button type="button" class="knopf still" data-a="abmelden">Abmelden</button></div>` : ''}</section>
+      <section><h3>Gemeinsame Liste</h3>${z.fehler ? `<p class="fehler">${esc(z.fehler)}</p>` : `<p>${z.verbunden ? 'Verbunden.' : 'Einträge bleiben nur auf diesem Handy.'}${z.verbunden && sp.offen.size ? ` ${sp.offen.size} Einträge warten auf Netz.` : ''}</p>`}
+      <div class="paar">${z.verbunden ? `<button type="button" class="knopf" data-a="push">${an ? 'Mitteilungen ausschalten' : 'Mitteilungen einschalten'}</button><button type="button" class="knopf still" data-a="schluessel-kopieren">Schlüssel kopieren</button>${z.abgelehnt ? '<button type="button" class="knopf" data-a="verbinden">Neuen Schlüssel eintragen</button>' : ''}<button type="button" class="knopf still" data-a="trennen">Trennen</button>` : '<button type="button" class="knopf" data-a="verbinden">Handys verbinden</button>'}</div></section>
       <section><h3>Sicherung</h3><p>Fotos sind in der Datei nicht enthalten.</p><div class="paar"><button type="button" class="knopf" data-a="sichern">Als Datei speichern</button><label class="knopf still">Datei einlesen<input type="file" accept="application/json,.json" class="nur-lesen" id="einlesen"></label></div></section>`,
-    speichern: w => { sp.geraet.set('ich', w.ich); sp.setze('einst', { a: w.a, b: w.b, k: w.k }, 'einst-familie'); zeichne(); } });
+    speichern: w => {
+      const f = familie(), wechsel = w.ich !== ich(); sp.geraet.set('ich', w.ich);
+      if (['a', 'b', 'k'].some(k => w[k] !== f[k])) sp.setze('einst', { a: w.a, b: w.b, k: w.k }, 'einst-familie');
+      zeichne(); if (wechsel) ab.pushZuordnen().catch(() => {});
+    } });
 });
 aktion('push', async el => {
-  try { if (el.textContent.includes('aus')) { await ab.pushAus(); el.textContent = 'Mitteilungen einschalten'; } else { await ab.pushEin(); el.textContent = 'Mitteilungen ausschalten'; hinweis('Mitteilungen sind an'); } }
+  try { if (el.textContent.includes('aus')) { await ab.pushAus(); el.textContent = 'Mitteilungen einschalten'; } else { await ab.pushEin(); el.textContent = 'Mitteilungen ausschalten'; } }
   catch (e) { const p = document.querySelector('#zettel form > .fehler'); p.textContent = e.message; p.hidden = false; }
 });
-aktion('abmelden', async () => { await ab.abmelden(); zettelZu(); zeichne(); });
+aktion('trennen', async () => { await ab.trennen(); zettelZu(); zeichne(); hinweis('Dieses Handy ist getrennt. Die Einträge bleiben hier.'); });
+aktion('verbinden', () => zettel({ titel: 'Handys verbinden', knopf: 'Verbinden', inhalt: `${schluesselFeld}<p class="tipp">Den Schlüssel erstellst du auf GitHub. Auf dem anderen Handy trägst du danach denselben ein.</p>`,
+  speichern: async w => { await ab.verbinden(w.schluessel); zeichne(); hinweis('Verbunden'); } }));
+aktion('schluessel-kopieren', async el => {
+  try { await navigator.clipboard.writeText(ab.zeigeSchluessel()); el.textContent = 'Kopiert, nur direkt weitergeben'; }
+  catch { el.textContent = 'Kopieren geht hier nicht'; }
+});
 aktion('sichern', () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([sp.ausfuhr()], { type: 'application/json' }));
   a.download = 'kasama-sicherung.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
