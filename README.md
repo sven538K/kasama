@@ -18,7 +18,7 @@ Im Code stehen keine Namen und keine Einträge. Die liegen nur auf euren Handys 
 ## 2. Erstes iPhone
 1. In **Safari** https://sven538k.github.io/kasama/ öffnen, Teilen > **Zum Home-Bildschirm**, danach nur noch von dort starten.
 2. Eure Namen eintragen.
-3. Einstellungen (oben rechts) > **Handys verbinden**, Schlüssel einfügen.
+3. Einstellungen (kleiner Reiter unten links) > **Handys verbinden**, Schlüssel einfügen.
 4. Auf der Seite Woche bei "Mitteilungen einschalten?" auf **Einschalten** tippen und erlauben. Zur Kontrolle kommt nach etwa einer Minute eine Probe.
 
 ## 3. Zweites iPhone

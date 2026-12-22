@@ -19,13 +19,28 @@ const blatt = document.getElementById('blatt'), register = document.getElementBy
 const ausHash = () => { const h = location.hash.slice(1).replace(/^termine$/, 'planen'); return Object.hasOwn(TABS, h) ? h : 'heute'; };
 let tab = ausHash();
 
+/* Papierstück über den gewählten Reiter legen. Beim ersten Mal und beim Drehen des Handys ohne Bewegung. */
+let registerStand = '';
+const lasche = document.querySelector('#lasche');
+function legeLasche(gleiten) {
+  const r = register.querySelector('[aria-current]'); if (!r) return;
+  const oben = r.getBoundingClientRect().top - register.getBoundingClientRect().top;
+  lasche.classList.toggle('gleitet', gleiten && lasche.style.getPropertyValue('--h') !== '');
+  lasche.style.setProperty('--y', `${oben}px`); lasche.style.setProperty('--h', `${r.offsetHeight}px`);
+}
+new ResizeObserver(() => legeLasche(false)).observe(register);
+
 function zeichne() {
   document.body.classList.toggle('neu-hier', einst.brauchtEinrichtung());
   document.body.dataset.tab = tab;
-  if (einst.brauchtEinrichtung()) { if (!blatt.querySelector('form')?.contains(document.activeElement)) blatt.innerHTML = einst.willkommen(); register.innerHTML = ''; return; }
+  if (einst.brauchtEinrichtung()) { if (!blatt.querySelector('form')?.contains(document.activeElement)) blatt.innerHTML = einst.willkommen(); register.innerHTML = registerStand = ''; return; }
   const eilig = einkauf.offeneArtikel().filter(a => dringlichkeit(a, heute()) === 0).length;
-  register.innerHTML = Object.entries(TABS).map(([k, [t]]) => `<a href="#${k}" class="reiter r-${k}" ${k === tab ? 'aria-current="page"' : ''}><span>${esc(t || name('k'))}</span>${k === 'einkauf' && eilig ? `<b aria-label="${eilig} heute nötig">${eilig}</b>` : ''}</a>`).join('');
-  blatt.innerHTML = `<button class="rund einst" data-a="einstellungen" aria-label="Einstellungen">${icon('zahnrad')}</button>${TABS[tab][1]()}`;
+  const reiter = Object.entries(TABS).map(([k, [t]]) => `<a href="#${k}" class="reiter r-${k}"><span>${esc(t || name('k'))}</span>${k === 'einkauf' && eilig ? `<b aria-label="${eilig} heute nötig">${eilig}</b>` : ''}</a>`).join('') + `<button class="reiter mini" data-a="einstellungen" aria-label="Einstellungen">${icon('zahnrad')}</button>`;
+  // Nur neu bauen, wenn sich etwas geändert hat. So kann der Wechsel weich laufen.
+  if (reiter !== registerStand) register.innerHTML = registerStand = reiter;
+  for (const r of register.children) r.classList.contains(`r-${tab}`) ? r.setAttribute('aria-current', 'page') : r.removeAttribute('aria-current');
+  legeLasche(true);
+  blatt.innerHTML = TABS[tab][1]();
   fuelle(blatt);
 }
 const wechsle = () => { const neu = ausHash(); if (neu !== tab) { tab = neu; zeichne(); blatt.scrollTop = 0; blatt.focus({ preventScroll: true }); } };

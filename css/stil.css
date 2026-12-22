@@ -9,7 +9,8 @@
   --tab: var(--sonne);
   --kopf: Bricolage, Figtree, system-ui, sans-serif; --text: Figtree, system-ui, sans-serif;
   /* Papierfaser: neutral grau und kaum sichtbar */
-  --korn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .36 0 0 0 .5 -.19'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23k)' opacity='.2'/%3E%3C/svg%3E");
+  /* Zeichenpapier: Rauschen als Höhenprofil, schräg von oben links beleuchtet. */
+  --korn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='k' filterUnits='userSpaceOnUse' x='-10' y='-10' width='320' height='320' color-interpolation-filters='sRGB'%3E%3CfeTurbulence x='0' y='0' width='300' height='300' type='fractalNoise' baseFrequency='.3' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeTile/%3E%3CfeDiffuseLighting surfaceScale='.8' lighting-color='white'%3E%3CfeDistantLight azimuth='225' elevation='60'/%3E%3C/feDiffuseLighting%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .22 0 0 0 0 .32 -.24 0 0 0 .2208'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23k)'/%3E%3C/svg%3E");
   --r-knopf: 12px;
 }
 [data-tab=heute] { --tab: var(--sonne); } [data-tab=einkauf] { --tab: var(--minze); }
@@ -26,7 +27,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; touch-action: manipulation; }
 ul { list-style: none; padding: 0; }
 :focus-visible { outline: 2.5px solid var(--primaer); outline-offset: 2px; border-radius: 8px; }
-#blatt:focus, #zettel-titel:focus { outline: 0; }
+#blatt:focus, #zettel-titel:focus { outline: 0; } #blatt:focus { border-radius: var(--blatt-ecken, 0); }
 .icon { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -.26em; }
 .nur-lesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -34,16 +35,23 @@ ul { list-style: none; padding: 0; }
 /* --tabs: Breite der Reiter. Hinweise sitzen damit mittig auf dem Blatt statt auf dem ganzen Bildschirm. */
 body { --tabs: 40px; } .neu-hier { --tabs: 0px; }
 .hefter { height: 100dvh; display: grid; grid-template-columns: var(--tabs) minmax(0, 1fr); max-width: 880px; margin: auto; padding-top: env(safe-area-inset-top); }
-.blatt { grid-column: 2; grid-row: 1; position: relative; overflow-y: auto; overscroll-behavior: contain; background: var(--korn), var(--papier); padding: 26px 18px max(20px, env(safe-area-inset-bottom)) 20px; }
+.blatt { grid-column: 2; grid-row: 1; position: relative; z-index: 1; overflow-y: auto; overscroll-behavior: contain; background: var(--korn), var(--papier); box-shadow: -2px 0 7px #1b18302b; padding: 26px 18px max(20px, env(safe-area-inset-bottom)) 20px; }
 .register { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 4px; padding: 14px 0 calc(14px + env(safe-area-inset-bottom)); }
-.reiter { position: relative; flex: 1 1 0; max-height: 170px; min-height: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--r) 60%, var(--tisch)); text-decoration: none; color: var(--tinte); border-radius: 10px 0 0 10px; margin-left: 8px; }
+.reiter { position: relative; flex: 1 1 0; max-height: 170px; min-height: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--r) 85%, var(--tisch)); text-decoration: none; color: var(--tinte); border-radius: 10px 0 0 10px; margin-left: 8px; box-shadow: inset 0 1px 0 #fff9, -1px 1px 3px #1b183026, 0 2px 5px #1b183012; }
 .reiter span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: .86rem; line-height: 1; font-weight: 550; max-height: 100%; overflow: hidden; }
-.reiter[aria-current] { background: var(--r); margin-left: 3px; } .reiter[aria-current] span { font-weight: 750; }
+/* Die Lasche ist ein Stück vom selben Papier wie die Seite. Sie liegt über dem gewählten Reiter, reicht 2px in die Seite hinein, damit keine Naht bleibt, und gleitet beim Wechseln mit. */
+.lasche { grid-column: 1; grid-row: 1; position: relative; z-index: 2; align-self: start; height: var(--h, 0); margin: 0 -2px 0 2px; translate: 0 var(--y, 0); border-radius: 12px 0 0 12px; background: var(--korn) calc(var(--tabs) - 2px) calc(-1 * var(--y, 0px)), var(--papier); pointer-events: none; filter: drop-shadow(-2px 1px 2.5px #1b183033); clip-path: inset(-16px 0 -16px -10px); will-change: translate; }
+.lasche::before, .lasche::after { content: ''; position: absolute; right: 0; width: 12px; height: 10px; background: var(--korn) 10px var(--v), var(--papier); -webkit-mask: var(--m); mask: var(--m); }
+.lasche::before { bottom: 100%; --v: calc(10px - var(--y, 0px)); --m: radial-gradient(circle at 0 0, transparent 9.5px, #000 10px); } .lasche::after { top: 100%; --v: calc(-1 * var(--y, 0px) - var(--h, 0px)); --m: radial-gradient(circle at 0 100%, transparent 9.5px, #000 10px); }
+.lasche.gleitet { transition: translate .42s cubic-bezier(.3, .75, .1, 1); } .neu-hier .lasche { display: none; }
+.reiter span, .reiter b { z-index: 3; } .reiter span { position: relative; transition: translate .3s; } .reiter[aria-current] span { font-weight: 750; translate: -3px; }
 .reiter b { position: absolute; top: 6px; left: 50%; translate: -50%; min-width: 18px; height: 18px; border-radius: 9px; background: var(--akzent); font-size: .72rem; line-height: 18px; text-align: center; }
 .r-heute { --r: var(--sonne); } .r-einkauf { --r: var(--minze); } .r-kind { --r: var(--rosa); } .r-aufgaben { --r: var(--pfirsich); } .r-planen { --r: var(--flieder); }
+/* Einstellungen: kleiner Reiter ganz unten. Die Tippfläche reicht bis zum Bildschirmrand. */
+.reiter.mini { flex: 0 0 44px; margin-top: auto; padding: 0; background: color-mix(in srgb, var(--tinte) 7%, var(--tisch)); color: var(--blei); } .mini svg { width: 19px; height: 19px; } .mini::before { content: ''; position: absolute; inset: -2px 0 -8px -8px; } .mini:active { background: color-mix(in srgb, var(--tinte) 14%, var(--tisch)); }
 .neu-hier .register { display: none; }
 
-h1 { font: 650 1.85rem/1.1 var(--kopf); margin: 0 48px 14px 0; letter-spacing: -.025em; }
+h1 { font: 650 1.85rem/1.1 var(--kopf); margin: 0 0 14px; letter-spacing: -.025em; }
 h1 small { display: block; font: 450 1rem/1.5 var(--text); color: var(--blei); letter-spacing: 0; }
 h2 { font: 620 1.12rem/1.3 var(--kopf); letter-spacing: -.01em; } h2 small, h3 small { font: 450 .88rem var(--text); color: var(--blei); letter-spacing: 0; }
 h2 > .icon { margin: 0 .15em 0 -.15em; color: var(--blei); }
@@ -52,7 +60,6 @@ h3 { font: 600 .9rem/1.3 var(--text); color: var(--blei); margin: 12px 0 0; }
 .einleitung { color: var(--blei); margin-bottom: 14px; }
 
 .rund { width: 44px; height: 44px; border-radius: 50%; display: inline-grid; place-items: center; flex: none; } .rund:active { background: var(--linie); }
-.einst { position: absolute; top: 15px; right: 10px; }
 .knopf { display: flex; width: 100%; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 8px 16px; border-radius: var(--innen, var(--r-knopf)); background: color-mix(in srgb, var(--tab) 65%, var(--papier)); font-weight: 600; cursor: pointer; }
 .knopf.stark { background: var(--primaer); color: var(--auf-primaer); } .knopf.still { background: none; box-shadow: inset 0 0 0 1px var(--rand); }
 .knopf:active { opacity: .75; } .knopf:disabled { opacity: .5; }
@@ -132,13 +139,13 @@ select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .bild > div { overflow: auto; display: grid; place-items: safe center; } .bild img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; } .bild img.nah { max-width: none; max-height: none; width: 220%; cursor: zoom-out; } .bild > p { place-self: center; padding: 24px; text-align: center; } .bild nav { display: flex; justify-content: center; align-items: center; gap: 20px; padding: 6px 0 calc(10px + env(safe-area-inset-bottom)); }
 
 @media (min-width: 760px) {
-  body:not(.neu-hier) { --tabs: 48px; } .hefter { padding: 24px 0; } .blatt { border-radius: 0 16px 16px 0; padding: 38px 52px 64px; } .einst { right: 32px; top: 28px; }
+  body { --blatt-ecken: 0 16px 16px 0; } body:not(.neu-hier) { --tabs: 48px; } .hefter { padding: 24px 0; } .blatt { border-radius: 0 16px 16px 0; padding: 38px 52px 64px; }
   .zettel { margin: auto; border-radius: var(--R); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .update { position: fixed; z-index: 6; bottom: calc(18px + env(safe-area-inset-bottom)); left: calc(50% + var(--tabs) / 2); translate: -50% 0; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - var(--tabs) - 28px); padding: 6px 6px 6px 18px; border-radius: 16px; background: var(--tinte); color: var(--papier); } .update button { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--primaer); color: var(--auf-primaer); font-weight: 650; } body:has(> .update) .hinweis { bottom: calc(86px + env(safe-area-inset-bottom)); } body:has(> .update) .hinweis:not(.da) { transform: translate(-50%, 160px); }
 /* Schnellauswahl: feste Höhe, damit Suche und Filter beim Tippen nicht springen. */
-.dazu { min-height: 52px; } .blatt .dazu + section:not(:has(h2)) { margin-top: 8px; } .auswahl { grid-column: 1 / -1 !important; min-width: 0; } .suchzeile { position: sticky; top: -8px; z-index: 1; background: var(--papier); padding-bottom: 6px; }
+.dazu { min-height: 52px; } .blatt .dazu + section:not(:has(h2)) { margin-top: 8px; } .auswahl { grid-column: 1 / -1 !important; min-width: 0; } .suchzeile { position: sticky; top: -8px; z-index: 1; background: var(--korn), var(--papier); padding-bottom: 6px; }
 .auswahl section + section { margin-top: 14px; } .zettel .auswahl h3 { margin: 0 0 6px; }
 .auswahl .chip { background: none; box-shadow: inset 0 0 0 1px var(--rand); } .auswahl .chip[aria-pressed=true] { background: var(--tab); box-shadow: inset 0 0 0 1.5px var(--tinte); font-weight: 600; }
 .auswahl .chip[aria-pressed=true]::after { content: '✓'; position: absolute; top: -4px; right: 4px; width: 18px; height: 18px; border-radius: 9px; background: var(--tinte); color: var(--papier); font: 700 .7rem/18px var(--text); }
