@@ -90,25 +90,30 @@ aktion('aufgabe-auf', el => {
 });
 
 /* ---------- Tage und Wochenenden planen ---------- */
+const nachZeit = (a, b) => (a.zeit || '').localeCompare(b.zeit || '');
+const planZeile = x => `<li><button class="planzettel" data-a="plan-auf" data-id="${x.id}">${x.zeit ? `<span class="planzeit">${esc(x.zeit)}</span>` : ''}<span class="was"><b>${esc(x.titel)}</b>${x.text ? `<small>${esc(x.text)}</small>` : ''}</span></button></li>`;
 export const planen = () => {
   const start = l.plusTage(l.montag(heute()), woche * 7), tage = Array.from({ length: 7 }, (_, i) => l.plusTage(start, i));
   const t = zwischen(start, tage[6]), p = sp.alle('plan'), ideen = p.filter(x => !x.datum);
   const tag = d => `<section class="plantag ${d === heute() ? 'ist-heute' : ''}"><header><h3>${tagName(d)} <small>${datumKurz(d)}</small></h3><button class="rund" data-a="plan-auf" data-id="" data-tag="${d}" aria-label="Etwas für ${tagName(d)} planen">${icon('plus')}</button></header>
-    <ul>${t.filter(x => x.tag === d).map(terminZeile).join('')}${p.filter(x => x.datum === d).map(x => `<li><button class="planzettel" data-a="plan-auf" data-id="${x.id}">${esc(x.titel)}</button></li>`).join('')}</ul></section>`;
+    <ul>${[...t.filter(x => x.tag === d), ...p.filter(x => x.datum === d)].sort(nachZeit).map(x => x.tag ? terminZeile(x) : planZeile(x)).join('')}</ul></section>`;
   return `<h1>Planen</h1><div class="wochenwahl"><button class="rund" data-a="woche" data-id="-1" aria-label="Woche davor">${icon('links')}</button><b>${woche === 0 ? 'Diese Woche' : woche === 1 ? 'Nächste Woche' : `${datumKurz(start)} bis ${datumKurz(tage[6])}`}</b><button class="rund" data-a="woche" data-id="1" aria-label="Woche danach">${icon('rechts')}</button></div>
     <div class="wochenende"><h2>Wochenende</h2><div>${tage.slice(5).map(tag).join('')}</div></div>
-    <section class="ideen"><h2>Ideen für irgendwann</h2><div class="chips">${ideen.map(x => `<button class="planzettel" data-a="plan-auf" data-id="${x.id}">${esc(x.titel)}</button>`).join('')}<button class="chip" data-a="plan-auf" data-id="" data-tag="">${icon('plus')}Idee</button></div></section>
+    <section class="ideen"><h2>Ideen für irgendwann</h2><div class="chips">${ideen.map(x => `<button class="planzettel" data-a="plan-auf" data-id="${x.id}">${esc(x.titel)}${x.text ? icon('notiz') : ''}</button>`).join('')}<button class="chip" data-a="plan-auf" data-id="" data-tag="">${icon('plus')}Idee</button></div></section>
     <div class="werktage">${tage.slice(0, 5).map(tag).join('')}</div>`;
 };
 aktion('woche', el => { woche += +el.dataset.id; zeichne(); });
 aktion('plan-auf', el => {
   const x = sp.hol('plan', el.dataset.id), d = x ? x.datum : el.dataset.tag;
   zettel({ titel: x ? 'Plan' : d ? `${tagName(d)}, ${datumLang(d)}` : 'Neue Idee', loeschen: Boolean(x),
-    inhalt: `<label class="feld"><span>Was habt ihr vor?</span><input name="titel" required maxlength="120" ${x ? '' : 'autofocus'} value="${esc(x?.titel || '')}"></label><label class="feld"><span>Tag, falls fest</span><input type="date" name="datum" value="${d || ''}"></label>`,
+    inhalt: `<label class="feld"><span>Was habt ihr vor?</span><input name="titel" required maxlength="120" ${x ? '' : 'autofocus'} value="${esc(x?.titel || '')}"></label><div class="zwei"><label class="feld"><span>Tag, falls fest</span><input type="date" name="datum" value="${d || ''}"></label><label class="feld"><span>Uhrzeit</span><input type="time" name="zeit" value="${esc(x?.zeit || '')}"></label></div>
+      <label class="feld"><span>Notizen</span><textarea name="text" rows="4" maxlength="1000" placeholder="z. B. Badesachen und Kuchen mitbringen">${esc(x?.text || '')}</textarea></label>`,
+    // Eine Uhrzeit ergibt erst mit einem Tag Sinn.
+    geaendert: f => { f.elements.zeit.disabled = !f.elements.datum.value; },
     speichern: (w, weg) => {
       if (weg) { sp.loesche('plan', x.id); hinweis('Gelöscht', () => sp.setze('plan', x)); return; }
-      const id = sp.setze('plan', { von: ich(), ...x, titel: w.titel, datum: w.datum || null });
-      if (!x) melde({ titel: `${name(ich())}: ${w.titel}`, text: w.datum ? `${tagName(w.datum)}, ${datumLang(w.datum)}` : 'Neue Idee', tag: id, tab: 'planen' });
+      const id = sp.setze('plan', { von: ich(), ...x, titel: w.titel, datum: w.datum || null, zeit: w.zeit || '', text: w.text });
+      if (!x) melde({ titel: `${name(ich())}: ${w.titel}`, text: w.datum ? `${tagName(w.datum)}, ${datumLang(w.datum)}${w.zeit ? ` um ${w.zeit}` : ''}` : 'Neue Idee', tag: id, tab: 'planen' });
     } });
 });
 
@@ -119,12 +124,12 @@ export const start = () => {
   const tun = sortiert(sp.alle('aufgabe').filter(a => !a.erledigt && l.dringlichkeit(a, h) <= 2 && (!a.wer || a.wer === ich())));
   const bald = baldLeer(), rest = offeneArtikel().length - eilig.length;
   const sa = l.wochentag(h) === 0 ? h : l.naechsterSamstag(h), we = [...new Set([sa, l.wochentag(h) === 0 ? h : l.plusTage(sa, 1)])];
-  const vor = [...zwischen(we[0], we.at(-1)).map(x => ({ d: x.tag, t: x.titel })), ...sp.alle('plan').filter(x => we.includes(x.datum)).map(x => ({ d: x.datum, t: x.titel }))];
+  const vor = [...zwischen(we[0], we.at(-1)).map(x => ({ d: x.tag, zeit: x.zeit, t: x.titel })), ...sp.alle('plan').filter(x => we.includes(x.datum)).map(x => ({ d: x.datum, zeit: x.zeit, t: x.titel }))].sort((a, b) => a.d.localeCompare(b.d) || nachZeit(a, b));
   return `<h1>${tagName(h)} <small>${datumLang(h)}</small></h1>
     ${eilig.length ? `<section><h2>Bitte mitbringen</h2><ul>${eilig.map(a => artikelZeile(a)).join('')}</ul></section>` : ''}
     ${t.length ? nachTagen(t) : `<section><h2>Heute und morgen</h2><p>Keine Termine.</p></section>`}
     ${tun.length ? `<section><h2>Für dich zu tun</h2><ul>${tun.map(aufgabeZeile).join('')}</ul></section>` : ''}
     ${bald.length ? `<section class="klebezettel"><h2>Wird bald leer</h2><ul>${leerKarten(bald)}</ul></section>` : ''}
     <section><h2>Einkauf</h2><p>${rest > 0 ? `${rest === 1 ? 'Eine Sache' : `${rest} Sachen`} ${eilig.length ? 'außerdem ' : ''}auf der Liste.` : eilig.length ? 'Sonst nichts auf der Liste.' : 'Die Liste ist leer.'}</p><button class="knopf" data-a="tab" data-id="einkauf">Zur Einkaufsliste</button></section>
-    <section><h2>Am Wochenende</h2>${vor.length ? `<ul class="vorschau">${vor.map(x => `<li>${tagName(x.d)}: ${esc(x.t)}</li>`).join('')}</ul>` : '<p>Noch frei.</p>'}<button class="knopf" data-a="tab" data-id="planen">Wochenende planen</button></section>`;
+    <section><h2>Am Wochenende</h2>${vor.length ? `<ul class="vorschau">${vor.map(x => `<li>${tagName(x.d)}${x.zeit ? `, ${esc(x.zeit)}` : ''}: ${esc(x.t)}</li>`).join('')}</ul>` : '<p>Noch frei.</p>'}<button class="knopf" data-a="tab" data-id="planen">Wochenende planen</button></section>`;
 };
