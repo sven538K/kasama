@@ -5,40 +5,30 @@ import { esc, heute, datumKurz, wannText, euro, dauer, ich, name, punkt, icon, w
 import { melde } from './abgleich.js';
 
 let ansicht = 'liste', sortierung = sp.geraet.get('sortierung', 'tour'), suche = '';
-let prospekte = { angebote: [], quellen: {}, stand: null };
-export const ladeAngebote = async () => { try { prospekte = await (await fetch('data/angebote.json')).json(); } catch { /* offline ohne Zwischenspeicher */ } };
 
 const laeden = () => sp.alle('laden');
 const orte = () => sp.alle('ort').sort((a, b) => (a.reihe ?? 50) - (b.reihe ?? 50));
 const ladenName = id => id ? sp.hol('laden', id)?.name || 'Laden' : 'Egal wo';
 const kaeufe = () => sp.alle('kauf');
 export const offeneArtikel = () => sp.alle('artikel').filter(a => !a.erledigt);
-const alleAngebote = () => [...prospekte.angebote, ...sp.alle('preis').map(p => ({ ...p, selbst: true }))];
-let merk = new Map(), merkFuer = null;
-function angebote(n) {
-  const alle = alleAngebote(), k = heute() + alle.length + prospekte.stand;
-  if (k !== merkFuer) { merk = new Map(); merkFuer = k; }
-  if (!merk.has(n)) merk.set(n, l.angeboteFuer(n, alle, heute()));
-  return merk.get(n);
-}
-const jetzt = a => a.filter(x => !x.von || x.von <= heute());
+const preise = () => sp.alle('preis').filter(p => !p.bis || p.bis >= heute());
+const angebote = n => l.angeboteFuer(n, preise(), heute());
 export const baldLeer = () => {
   const k = kaeufe(), drauf = new Set(offeneArtikel().map(a => a.produkt));
   return sp.alle('produkt').map(p => ({ p, s: l.vorratStatus(p, k, heute()) })).filter(x => x.s?.bald && !drauf.has(x.p.id)).sort((a, b) => a.s.rest - b.s.rest);
 };
 const leerText = r => r > 1 ? `reicht noch etwa ${r} Tage` : r === 1 ? 'morgen vermutlich leer' : r === 0 ? 'heute vermutlich leer' : 'vermutlich schon leer';
-const plan = art => l.planeTouren(art, laeden(), orte(), a => jetzt(angebote(a.name)).map(x => x.laden));
+const plan = art => l.planeTouren(art, laeden(), orte(), a => angebote(a.name).map(x => x.laden));
 
 /* ---------- Bausteine ---------- */
 const deal = (a, nurLaden = null) => {
   const alle = angebote(a.name); if (!alle.length) return '';
-  const b = (nurLaden && jetzt(alle).find(x => x.laden === nurLaden)) || alle[0];
-  const spaeter = b.von > heute();
-  return `<button class="marker ${spaeter ? 'spaeter' : ''}" data-a="angebote-zu" data-id="${esc(a.name)}">${esc(ladenName(b.laden))} ${euro(b.preis)}${spaeter ? ` ab ${datumKurz(b.von)}` : ''}</button>`;
+  const b = alle.find(x => x.laden === nurLaden) || alle[0];
+  return `<button class="marker" data-a="angebote-zu" data-id="${esc(a.name)}">${esc(ladenName(b.laden))} ${euro(b.preis)}</button>`;
 };
 export function artikelZeile(a, { laden = true, imLaden = null } = {}) {
   const d = l.dringlichkeit(a, heute());
-  return `<li class="posten ${a.erledigt ? 'fertig' : ''}">${haken('artikel-ab', a.id, Boolean(a.erledigt), `${a.name} gekauft`)}
+  return `<li class="posten ${a.erledigt ? 'fertig' : ''}" data-wisch="${esc(a.id)}">${haken('artikel-ab', a.id, Boolean(a.erledigt), `${a.name} gekauft`)}
     <div class="posten-text"><button class="posten-name" data-a="artikel-auf" data-id="${a.id}"><span class="strich">${esc(a.name)}</span>${a.menge ? ` <small>${esc(a.menge)}</small>` : ''}</button>
     ${a.erledigt ? '' : `<div class="klein">${a.wann ? `<span class="${d <= 1 ? 'eilig' : ''}">${wannText(a.wann)}</span>` : ''}${a.wichtig ? '<span class="eilig">wichtig</span>' : ''}${laden ? `<span>${esc(ladenName(a.laden))}</span>` : a.laden ? '' : '<span>egal wo</span>'}${deal(a, imLaden)}</div>`}</div>${punkt(a.von)}</li>`;
 }
@@ -50,7 +40,7 @@ function knoepfe() {
   const q = l.slug(suche), drauf = new Set(offeneArtikel().map(a => a.produkt)), alle = sp.alle('produkt');
   const treffer = q ? alle.filter(p => l.slug(p.name).includes(q)).slice(0, 12) : l.schnellwahl(alle, kaeufe(), heute(), 40).filter(p => !drauf.has(p.id)).slice(0, drauf.size ? 9 : 14);
   const genau = alle.some(p => l.slug(p.name) === q);
-  return `${q && !genau ? `<button class="chip neu" data-a="neu-name">${icon('plus')}${esc(suche)}</button>` : ''}${treffer.map(p => `<button class="chip ${drauf.has(p.id) ? 'drauf' : ''} ${jetzt(angebote(p.name)).length ? 'im-angebot' : ''}" data-a="neu" data-id="${esc(p.id)}">${esc(p.name)}${drauf.has(p.id) ? '<span class="nur-lesen">, steht schon drauf</span>' : ''}</button>`).join('')}`;
+  return `${q && !genau ? `<button class="chip neu" data-a="neu-name">${icon('plus')}${esc(suche)}</button>` : ''}${treffer.map(p => `<button class="chip ${drauf.has(p.id) ? 'drauf' : ''}" data-a="neu" data-id="${esc(p.id)}">${esc(p.name)}${drauf.has(p.id) ? '<span class="nur-lesen">, steht schon drauf</span>' : ''}</button>`).join('')}`;
 }
 export const knoepfeNeu = () => { const k = document.getElementById('knoepfe'); if (k) k.innerHTML = knoepfe(); };
 export const sucheSetzen = s => { suche = s; knoepfeNeu(); };
@@ -76,31 +66,28 @@ function liste() {
     ${koerper}${fertig.length ? `<section class="erledigt"><h2>Heute gekauft</h2><ul>${fertig.map(a => artikelZeile(a)).join('')}</ul></section>` : ''}`;
 }
 
-const angebotZeile = a => `<li class="angebot"><div><b>${esc([a.marke, a.titel].filter(Boolean).join(' '))}</b><span>${esc([a.menge, a.liter ? euro(a.liter) + ' je Liter' : ''].filter(Boolean).join(', '))}</span></div>
-  <div class="preis"><mark class="${a.von > heute() ? 'spaeter' : ''}">${euro(a.preis)}</mark>${a.vorher ? `<s>${euro(a.vorher)}</s>` : ''}<span>${esc(ladenName(a.laden))}${a.app ? ', nur mit App' : ''}</span><span>${a.von > heute() ? `ab ${datumKurz(a.von)}` : a.bis ? `bis ${datumKurz(a.bis)}` : ''}</span></div>
-  ${a.selbst ? `<button class="rund" data-a="preis-weg" data-id="${a.id}" aria-label="Preis löschen">${icon('zu')}</button>` : ''}</li>`;
-
-export function colaKarte(kurz = false) {
-  const v = l.limoVergleich(alleAngebote(), heute()), da = v.filter(x => x.angebote.length);
-  const max = Math.max(1, ...da.map(x => x.angebote[0].liter));
-  const min = Math.min(...da.filter(x => !(x.angebote[0].von > heute())).map(x => x.angebote[0].liter));
-  if (kurz && !da.length) return '';
-  return `<section class="cola"><header><h2>Cola & Co. am günstigsten</h2><p>Preis je Liter</p></header><ul>${v.map(x => {
+const preisZeile = a => `<li class="angebot"><div><b>${esc(a.titel)}</b><span>${esc([a.menge, a.liter ? euro(a.liter) + ' je Liter' : ''].filter(Boolean).join(', '))}</span></div>
+  <div class="preis"><mark>${euro(a.preis)}</mark><span>${esc(ladenName(a.laden))}</span><span>${a.bis ? `bis ${datumKurz(a.bis)}` : ''}</span></div>
+  <button class="rund" data-a="preis-weg" data-id="${a.id}" aria-label="Preis löschen">${icon('zu')}</button></li>`;
+let limoAuf = false;
+document.addEventListener('toggle', e => { if (e.target.id === 'limo') limoAuf = e.target.open; }, true);
+/* Erscheint erst, wenn es etwas zu vergleichen gibt. */
+function limoKarte() {
+  const da = l.limoVergleich(preise(), heute()).filter(x => x.angebote.length);
+  if (da.reduce((n, x) => n + x.angebote.length, 0) < 2) return '';
+  const alle = da.map(x => x.angebote[0].liter), max = Math.max(...alle), min = Math.min(...alle);
+  return `<section><details class="limo" id="limo" ${limoAuf ? 'open' : ''}><summary>Softdrinks im Preisvergleich</summary><p>Preis je Liter</p><ul>${da.map(x => {
     const a = x.angebote[0];
-    if (!a) return kurz ? '' : `<li class="ohne"><b>${x.name}</b><span>gerade kein Angebot gefunden</span></li>`;
-    return `<li><button data-a="limo" data-id="${x.id}"><b>${x.name}</b><i style="--b:${Math.round(a.liter / max * 100)}%;--f:${x.farbe}"></i><span class="wo">${a.liter === min ? `<mark>${euro(a.liter)}</mark>` : euro(a.liter)} <strong>${esc(ladenName(a.laden))}</strong></span><small>${esc(a.menge || '')} für ${euro(a.preis)}, ${a.von > heute() ? `ab ${datumKurz(a.von)}` : a.bis ? `bis ${datumKurz(a.bis)}` : ''}${a.app ? ', nur mit App' : ''}</small></button></li>`;
-  }).join('')}</ul>${kurz ? '' : `<button class="knopf" data-a="preis-neu">${icon('stift')}Gesehenen Preis eintragen</button>`}</section>`;
+    return `<li><button data-a="limo" data-id="${x.id}"><b>${x.name}</b><i style="--b:${Math.round(a.liter / max * 100)}%;--f:${x.farbe}"></i><span class="wo">${a.liter === min ? `<mark>${euro(a.liter)}</mark>` : euro(a.liter)} <strong>${esc(ladenName(a.laden))}</strong></span><small>${esc(a.menge || '')} für ${euro(a.preis)}${a.bis ? `, bis ${datumKurz(a.bis)}` : ''}</small></button></li>`;
+  }).join('')}</ul></details></section>`;
 }
-function angebotSeite() {
-  const drauf = offeneArtikel().map(a => ({ a, t: angebote(a.name) })).filter(x => x.t.length && !l.LIMOS.some(m => m.nur.test(l.slug(x.a.name))));
-  const gewohnt = l.schnellwahl(sp.alle('produkt'), kaeufe(), heute(), 40).filter(p => !offeneArtikel().some(a => a.produkt === p.id) && angebote(p.name).length && p.id !== 'p-cola');
-  const q = prospekte.quellen, auto = laeden().filter(x => q[x.id]?.ok), hand = laeden().filter(x => /^https:\/\//.test(x.prospekt || '') && !q[x.id]?.ok);
-  return `${colaKarte()}
-    ${drauf.length ? `<section><h2>Steht auf eurer Liste</h2>${drauf.map(x => `<h3>${esc(x.a.name)}</h3><ul>${x.t.slice(0, 4).map(angebotZeile).join('')}</ul>`).join('')}</section>` : ''}
-    ${gewohnt.length ? `<section><h2>Kauft ihr sonst auch</h2>${gewohnt.map(p => `<h3>${esc(p.name)} <button class="textknopf" data-a="neu" data-id="${esc(p.id)}">Auf die Liste</button></h3><ul>${angebote(p.name).slice(0, 3).map(angebotZeile).join('')}</ul>`).join('')}</section>` : ''}
-    <section class="quellen"><h2>Prospekte</h2><p>Automatisch abgeglichen: ${auto.map(x => `${esc(x.name)} (${q[x.id].anzahl})`).join(', ') || 'noch nichts'}. ${prospekte.stand ? `Stand ${datumKurz(prospekte.stand)}` : ''}</p>
-    <p>Bei Lidl fehlen die Lebensmittel, weil sie im Prospekt nur als Bild stehen. Diese Prospekte schaust du selbst durch:</p>
-    <p class="chips">${[...laeden().filter(x => x.id === 'laden-lidl'), ...hand.filter(x => x.id !== 'laden-lidl')].map(x => `<a class="chip" href="${esc(x.prospekt)}" target="_blank" rel="noopener noreferrer">${esc(x.name)}${icon('extern')}</a>`).join('')}</p></section>`;
+function preisSeite() {
+  const alle = preise().sort((a, b) => a.titel.localeCompare(b.titel, 'de') || a.preis - b.preis), links = laeden().filter(x => /^https:\/\//.test(x.prospekt || ''));
+  return `<p class="einleitung">Tragt gute Preise ein, die ihr im Laden oder Prospekt seht. Sie stehen dann neben dem Artikel auf der Liste.</p>
+    ${alle.length ? `<ul>${alle.map(preisZeile).join('')}</ul>` : ''}
+    <button class="knopf" data-a="preis-neu">${icon('stift')}Preis eintragen</button>
+    ${limoKarte()}
+    <section class="quellen"><h2>Prospekte ansehen</h2><p class="chips">${links.map(x => `<a class="chip" href="${esc(x.prospekt)}" target="_blank" rel="noopener noreferrer">${esc(x.name)}${icon('extern')}</a>`).join('')}</p></section>`;
 }
 
 function vorratSeite() {
@@ -121,7 +108,7 @@ function ladenSeite() {
     <div class="paar"><button class="knopf" data-a="laden-auf" data-id="">${icon('plus')}Laden</button><button class="knopf" data-a="ort-auf" data-id="">${icon('plus')}Ort</button></div>`;
 }
 
-const SEITEN = { liste: ['Liste', liste], angebote: ['Angebote', angebotSeite], vorrat: ['Vorrat', vorratSeite], laeden: ['Läden', ladenSeite] };
+const SEITEN = { liste: ['Liste', liste], preise: ['Preise', preisSeite], vorrat: ['Vorrat', vorratSeite], laeden: ['Läden', ladenSeite] };
 export const einkauf = () => `<h1>Einkauf</h1><div class="unterreiter" role="group" aria-label="Einkauf">${Object.entries(SEITEN).map(([k, [t]]) => `<button data-a="ansicht" data-id="${k}" aria-pressed="${k === ansicht}">${t}</button>`).join('')}</div>${SEITEN[ansicht][1]()}`;
 
 /* ---------- Aktionen ---------- */
@@ -149,6 +136,10 @@ function tourHinweis(p, laden) {
   return `${icon('ort')}<span>Passt zu ${esc(t.name)}: dort holt ihr auch ${esc(mit.slice(0, 3).join(', '))}${mit.length > 3 ? ` und ${mit.length - 3} mehr` : ''}.</span>`;
 }
 
+export function artikelWeg(id) {
+  const alt = sp.loesche('artikel', id);
+  if (alt) hinweis(`${alt.name} ist von der Liste`, () => sp.setze('artikel', alt));
+}
 function artikelZettel(p, a = null) {
   const h = heute(), sa = l.naechsterSamstag(h), fest = [h, l.plusTage(h, 1), sa];
   const wann = a?.wann || '', eigen = wann && !fest.includes(wann);
@@ -167,7 +158,7 @@ function artikelZettel(p, a = null) {
       f.querySelector('#tourtipp').innerHTML = tourHinweis({ ...p, kat: f.elements.kat.value }, f.elements.laden.value);
     },
     speichern: (w, weg) => {
-      if (weg) { const alt = sp.loesche('artikel', a.id); hinweis(`${a.name} ist von der Liste`, () => sp.setze('artikel', alt)); return; }
+      if (weg) { artikelWeg(a.id); return; }
       const bis = w.wann === 'datum' ? w.datum : w.wann, laden = w.laden || null;
       // Neues Produkt bei dm gewählt, Sorte aber nicht angepasst? Dann zählt, was der Laden führt.
       const im = laden && sp.hol('laden', laden)?.sortiment;
@@ -207,16 +198,16 @@ aktion('artikel-ab', el => {
 });
 aktion('reicht-noch', el => { sp.aendere('produkt', el.dataset.id, { pauseBis: l.plusTage(heute(), 7) }); hinweis('Alles klar, ich frage in einer Woche wieder'); });
 
-aktion('angebote-zu', el => zettel({ titel: `${el.dataset.id} im Angebot`, knopf: '', inhalt: `<ul>${angebote(el.dataset.id).slice(0, 10).map(angebotZeile).join('')}</ul>` }));
-aktion('limo', el => { const x = l.limoVergleich(alleAngebote(), heute()).find(v => v.id === el.dataset.id);
-  zettel({ titel: x.name, knopf: 'Auf die Liste', inhalt: `<ul>${x.angebote.slice(0, 10).map(angebotZeile).join('')}</ul>`, speichern: () => {
+aktion('angebote-zu', el => zettel({ titel: `Preise für ${el.dataset.id}`, knopf: '', inhalt: `<ul>${angebote(el.dataset.id).slice(0, 10).map(preisZeile).join('')}</ul>` }));
+aktion('limo', el => { const x = l.limoVergleich(preise(), heute()).find(v => v.id === el.dataset.id);
+  zettel({ titel: x.name, knopf: 'Auf die Liste', inhalt: `<ul>${x.angebote.slice(0, 10).map(preisZeile).join('')}</ul>`, speichern: () => {
     const id = 'p-' + l.slug(x.id === 'cola' ? 'cola' : x.name); const p = sp.hol('produkt', id) || { id, name: x.name, kat: 'getraenke' };
     artikelZettel({ ...p, laden: x.angebote[0].laden }, offeneArtikel().find(a => a.produkt === id) || null); return false; } }); });
 aktion('preis-neu', () => zettel({
   titel: 'Preis eintragen',
-  inhalt: `<label class="feld"><span>Was?</span><input name="titel" list="limos" required maxlength="60" autofocus><datalist id="limos">${l.LIMOS.map(x => `<option value="${x.name}">`).join('')}</datalist></label>
-    <div class="gruppe" role="group"><span class="legende">Wo?</span>${wahl('laden', laeden().filter(x => x.sortiment.includes('getraenke')).map(x => [x.id, x.name]), 'laden-lidl')}</div>
-    <div class="zwei"><label class="feld"><span>Preis in €</span><input name="preis" inputmode="decimal" required placeholder="0,99"></label><label class="feld"><span>Liter zusammen</span><input name="menge" inputmode="decimal" placeholder="1,5"></label></div>
+  inhalt: `<label class="feld"><span>Was?</span><input name="titel" list="waren" required maxlength="60" autofocus><datalist id="waren">${[...new Set([...sp.alle('produkt').map(x => x.name), ...l.LIMOS.map(x => x.name)])].map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>
+    <div class="gruppe" role="group"><span class="legende">Wo?</span>${wahl('laden', laeden().filter(x => x.haupt || x.sortiment.includes('getraenke')).map(x => [x.id, x.name]), 'laden-lidl')}</div>
+    <div class="zwei"><label class="feld"><span>Preis in €</span><input name="preis" inputmode="decimal" required placeholder="0,99"></label><label class="feld"><span>Liter, bei Getränken</span><input name="menge" inputmode="decimal" placeholder="1,5"></label></div>
     <label class="feld"><span>Gilt bis</span><input type="date" name="bis" required min="${heute()}" value="${l.naechsterSamstag(heute())}"></label>`,
   speichern: w => {
     const zahl = s => parseFloat(s.replace(',', '.')), preis = zahl(w.preis), liter = zahl(w.menge || '');

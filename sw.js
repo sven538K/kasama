@@ -1,7 +1,8 @@
-const LAGER = 'kasama-3';
-const HUELLE = ['./', 'css/stil.css', 'js/app.js', 'js/ui.js', 'js/einkauf.js', 'js/kalender.js', 'js/einstellungen.js', 'js/logik.js', 'js/daten.js', 'js/speicher.js', 'js/abgleich.js', 'js/fotos.js', 'js/config.js',
-  'fonts/figtree.woff2', 'fonts/bricolage.woff2', 'data/angebote.json', 'icons/icon.svg', 'manifest.webmanifest'];
-self.addEventListener('install', e => e.waitUntil(caches.open(LAGER).then(c => c.addAll(HUELLE)).then(() => self.skipWaiting())));
+// Beim Veröffentlichen setzt seite.yml hier eine Prüfsumme ein. Daran erkennt die App eine neue Version.
+const LAGER = 'kasama-0';
+const HUELLE = ['./', 'css/stil.css', 'js/app.js', 'js/ui.js', 'js/wischen.js', 'js/update.js', 'js/einkauf.js', 'js/kalender.js', 'js/einstellungen.js', 'js/logik.js', 'js/daten.js', 'js/speicher.js', 'js/abgleich.js', 'js/fotos.js', 'js/config.js',
+  'fonts/figtree.woff2', 'fonts/bricolage.woff2', 'icons/icon.svg', 'manifest.webmanifest'];
+self.addEventListener('install', e => e.waitUntil(caches.open(LAGER).then(c => c.addAll(HUELLE.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => /^(kasama|dreierlei)-/.test(n) && n !== LAGER).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 // Erst Netz, dann Lager: Neuerungen sind sofort da, im Supermarkt ohne Empfang läuft die App trotzdem.
 self.addEventListener('fetch', e => {
@@ -10,7 +11,7 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const lager = await caches.open(LAGER);
     try {
-      const r = await fetch(e.request, { signal: AbortSignal.timeout(5000) });
+      const r = await fetch(e.request, { cache: 'no-cache', signal: AbortSignal.timeout(5000) });
       if (r.ok) lager.put(e.request, r.clone());
       return r;
     } catch { return await lager.match(e.request, { ignoreSearch: true }) || (e.request.mode === 'navigate' ? lager.match('./') : Response.error()); }

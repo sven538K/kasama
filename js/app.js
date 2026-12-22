@@ -6,6 +6,8 @@ import { starten, zustand } from './abgleich.js';
 import { aktionen, aktion, hinweis, esc, name, icon, heute, zettelStarten, werte } from './ui.js';
 import { fuelle, raeumeAuf } from './fotos.js';
 import { dringlichkeit } from './logik.js';
+import { wischen } from './wischen.js';
+import { updatesStarten } from './update.js';
 
 const TABS = {
   heute: ['Heute', kal.start], einkauf: ['Einkauf', einkauf.einkauf], termine: ['Termine', kal.termine],
@@ -28,6 +30,7 @@ function zeichne() {
 }
 const wechsle = () => { const neu = ausHash(); if (neu !== tab) { tab = neu; einkauf.sucheSetzen(''); zeichne(); blatt.scrollTop = 0; blatt.focus({ preventScroll: true }); } };
 [einkauf, kal, einst].forEach(m => m.verbinde(zeichne));
+wischen(blatt, einkauf.artikelWeg);
 aktion('tab', el => { location.hash = el.dataset.id; });
 
 addEventListener('hashchange', wechsle);
@@ -44,13 +47,12 @@ blatt.addEventListener('submit', async e => {
   k.disabled = false;
 });
 let tagJetzt = heute();
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && tagJetzt !== heute()) { tagJetzt = heute(); einkauf.ladeAngebote().then(zeichne); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && tagJetzt !== heute()) { tagJetzt = heute(); zeichne(); } });
 
 let gewarnt = false;
 addEventListener('abgleich', () => { if (zustand.abgelehnt && !gewarnt) { gewarnt = true; hinweis('Euer Schlüssel ist abgelaufen. Trag in den Einstellungen einen neuen ein.', null, 12000); } });
 sp.beiAenderung(zeichne);
 zettelStarten(); zeichne(); starten();
 import('./abgleich.js').then(a => { if (!a.eingerichtet) raeumeAuf().catch(() => {}); });
-einkauf.ladeAngebote().then(zeichne);
 navigator.storage?.persist?.();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+updatesStarten();

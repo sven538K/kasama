@@ -47,7 +47,7 @@ export const PRODUKTE = [
   P('eier', 'Eier', 'lebensmittel'), P('brot', 'Brot', 'lebensmittel'),
   P('bananen', 'Bananen', 'lebensmittel'), P('butter', 'Butter', 'lebensmittel'),
   P('knoblauch', 'Knoblauch', 'lebensmittel'), P('tomaten', 'Tomaten', 'lebensmittel'),
-  P('cola', 'Cola', 'getraenke'), P('wasser', 'Wasser', 'getraenke'),
+  P('cola', 'Cola', 'getraenke', { start: false }), P('wasser', 'Wasser', 'getraenke'),
   P('toilettenpapier', 'Toilettenpapier', 'haushalt', { vorrat: true }),
   P('waschmittel', 'Waschmittel', 'haushalt', { vorrat: true }),
   P('reis', 'Reis', 'asia', { vorrat: true, menge: '18 kg', laden: 'laden-goasia', intervall: 60 }),

@@ -33,11 +33,10 @@ Im Code stehen keine Namen und keine Einträge. Die liegen nur auf euren Handys 
 - Jede Änderung bleibt in der Historie des privaten Repositorys. Das ist eure Sicherung, heißt aber auch: Gelöschte Fotos sind dort weiter auffindbar.
 - Mitteilungen brauchen meist etwa eine Minute.
 
-## Prospekte
-Sonntags um 16:17 UTC und montags um 4:23 UTC. Automatisch: Aldi Nord, Penny, Lidl (nur Getränke, Drogerie und Kindersachen).
-Rewe, Edeka, Netto und Go Asia blocken automatische Abrufe, Rossmann erlaubt sie nicht. Dafür gibt es Links und "Gesehenen Preis eintragen".
+## Preise
+Gute Preise tragt ihr selbst ein (Einkauf > Preise). Die Prospekte der Läden sind dort verlinkt, automatisch abgerufen wird nichts.
 
 ## Entwickeln
-`npm start` startet die App auf Port 4173, `npm test` prüft die Logik, `npm run prospekte` holt Angebote.
-Nach Änderungen an Dateien in `sw.js` die Nummer hinter `kasama-` erhöhen.
+`npm start` startet die App auf Port 4173, `npm test` prüft die Logik.
+Neue Versionen erkennt die App von selbst, die Nummer dafür setzt `seite.yml` beim Veröffentlichen. Neue Dateien in `sw.js` eintragen.
 Die Vorlagen für die Abläufe im privaten Repository liegen in `speicher/`.

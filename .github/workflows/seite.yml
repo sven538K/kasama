@@ -1,13 +1,9 @@
-name: Seite und Prospekte
-# Veröffentlicht die App. Holt sonntags die neuen Prospekte und montags früh noch einmal,
-# weil manche Läden ihre Seite erst zum Wochenwechsel umstellen.
+name: Seite
+# Veröffentlicht die App.
 on:
   push: { branches: [main] }
   workflow_dispatch:
-  schedule:
-    - cron: '17 16 * * 0'
-    - cron: '23 4 * * 1'
-permissions: { contents: write, pages: write, id-token: write }
+permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: seite, cancel-in-progress: false }
 jobs:
   seite:
@@ -18,17 +14,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm test
-      - name: Prospekte holen
-        if: github.event_name != 'push'
-        continue-on-error: true
-        run: |
-          node scripts/prospekte.mjs
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/angebote.json
-          git diff --cached --quiet || (git commit -m 'Neue Prospekte' && git push)
       - name: Nur die App veröffentlichen
-        run: mkdir _site && cp -r index.html manifest.webmanifest sw.js css js fonts icons data _site/
+        run: |
+          mkdir _site && cp -r index.html manifest.webmanifest sw.js css js fonts icons _site/
+          V=$(find _site -type f | LC_ALL=C sort | xargs sha1sum | sha1sum | cut -c1-10)
+          sed -i "s/'kasama-0'/'kasama-$V'/" _site/sw.js
+          grep -q "'kasama-$V'" _site/sw.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
       - id: los

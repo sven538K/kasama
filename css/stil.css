@@ -60,12 +60,10 @@ h3 { font: 600 .9rem/1.3 var(--text); color: var(--blei); margin: 16px 0 0; }
 .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 15px; border-radius: 22px; background: color-mix(in srgb, var(--tab) 50%, var(--papier)); color: var(--tinte); text-decoration: none; font-weight: 550; }
 .chip:active { background: var(--tab); } .chip.neu { background: var(--primaer); color: var(--auf-primaer); }
 .chip.drauf { background: none; box-shadow: inset 0 0 0 1px var(--rand); color: var(--blei); } .chip.drauf::before { content: '✓'; }
-.chip.im-angebot::after { content: '%'; background: var(--angebot); border-radius: 6px; padding: 0 6px; font-weight: 700; font-size: .88rem; }
 .leer { padding: 34px 0; color: var(--blei); }
 
-/* Gelb heißt immer: Angebot */
+/* Gelb heißt immer: guter Preis */
 mark, .marker { background: var(--angebot); color: var(--tinte); font-weight: 650; padding: 1px 7px; border-radius: 6px; } .marker { min-height: 28px; }
-mark.spaeter, .marker.spaeter { background: none; box-shadow: inset 0 0 0 1.5px var(--angebot); }
 
 /* Einkauf */
 .unterreiter { display: flex; gap: 20px; margin-bottom: 14px; border-bottom: 1px solid var(--linie); }
@@ -75,6 +73,9 @@ mark.spaeter, .marker.spaeter { background: none; box-shadow: inset 0 0 0 1.5px 
 .schreibzeile input { width: 100%; height: 52px; border: 0; border-radius: 14px; background: var(--tisch); font-size: 1.1rem; margin-bottom: 14px; padding: 0 16px; appearance: none; } .schreibzeile input::placeholder { color: var(--blei); opacity: 1; }
 .tour header p { color: var(--blei); font-size: .92rem; } .ort > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
 .posten { display: flex; align-items: flex-start; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--linie); }
+[data-wisch] { touch-action: pan-y; } .wischt { position: relative; overflow: clip; user-select: none; -webkit-user-select: none; }
+.wischt > * { transform: translateX(calc(-1 * var(--x, 0px))); transition: transform .18s ease-out; } .wischt.zieht > *, .wischt.zieht::after { transition: none; }
+.wischt::after { content: 'Löschen'; position: absolute; inset: 0 0 0 auto; width: var(--x, 0px); overflow: hidden; display: grid; align-content: center; justify-content: end; padding-right: min(16px, var(--x, 0px)); background: color-mix(in srgb, var(--rot) 18%, var(--papier)); color: var(--rot); font-weight: 600; white-space: nowrap; transition: width .18s ease-out; } .wischt.reif::after { background: var(--rot); color: #fff; }
 .posten-text { flex: 1; min-width: 0; padding-top: 9px; } .posten-name { font-weight: 550; font-size: 1.04rem; overflow-wrap: anywhere; width: 100%; } .posten-name small { font-weight: 450; color: var(--blei); }
 .klein { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .88rem; color: var(--blei); padding: 2px 0 4px; } .eilig { color: var(--rot); font-weight: 650; }
 .haken { width: 44px; height: 44px; display: grid; place-items: center; flex: none; margin-left: -10px; }
@@ -86,9 +87,9 @@ mark.spaeter, .marker.spaeter { background: none; box-shadow: inset 0 0 0 1.5px 
 
 .angebot { display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--linie); } .angebot > div:first-child { flex: 1; min-width: 0; } .angebot b, .angebot span { display: block; overflow-wrap: anywhere; } .angebot b { font-weight: 550; } .angebot span { font-size: .88rem; color: var(--blei); }
 .preis { text-align: right; flex: none; max-width: 45%; } .preis mark { font-size: 1.05rem; } .preis s { font-size: .85rem; color: var(--blei); margin-left: 6px; }
-.cola > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; } .cola > header p { color: var(--blei); font-size: .9rem; } .cola .knopf { margin-top: 14px; }
-.cola li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; width: 100%; padding: 10px 0; } .cola b, .cola strong { font-weight: 600; } .cola i { grid-row: 2; grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--f); width: var(--b); } .cola small { grid-column: 1 / -1; color: var(--blei); }
-.cola .ohne { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; padding: 10px 0; color: var(--blei); }
+.limo summary { display: flex; justify-content: space-between; align-items: center; min-height: 48px; font-weight: 600; cursor: pointer; border-block: 1px solid var(--linie); list-style: none; } .limo summary::-webkit-details-marker { display: none; } .limo summary::after { content: ''; width: 8px; height: 8px; border: solid var(--blei); border-width: 0 2px 2px 0; rotate: 45deg; margin: -4px 6px 0 0; } .limo[open] summary::after { rotate: 225deg; margin-top: 4px; } .limo > p { color: var(--blei); font-size: .9rem; margin-top: 10px; }
+.limo li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; width: 100%; padding: 10px 0; } .limo b, .limo strong { font-weight: 600; } .limo i { grid-row: 2; grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--f); width: var(--b); } .limo small { grid-column: 1 / -1; color: var(--blei); }
+.limo .ohne { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 10px; padding: 10px 0; color: var(--blei); }
 .vorraete { margin-bottom: 20px; } .vorraete button { width: 100%; padding: 13px 0; border-bottom: 1px solid var(--linie); } .vorraete b { font-weight: 600; } .vorraete small { font-weight: 450; color: var(--blei); } .vorraete span { font-size: .9rem; color: var(--blei); }
 .vorraete i { display: block; height: 8px; margin: 8px 0; border-radius: 4px; background: linear-gradient(var(--f), var(--f)) 0 / max(var(--b), 4%) 100% no-repeat, var(--linie); --f: #7FD3AA; } .vorraete i.knapp { --f: var(--akzent); }
 
@@ -137,4 +138,5 @@ select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
   .hefter { grid-template-columns: 48px minmax(0, 1fr); padding: 24px 0; } .blatt { border-radius: 0 16px 16px 0; padding: 38px 52px 64px; } .einst { right: 32px; top: 28px; }
   .werktage, .wochenende > div { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; } .zettel { margin: auto; border-radius: var(--R); }
 }
-@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.update { position: fixed; z-index: 6; bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 32px); padding: 6px 6px 6px 18px; border-radius: 16px; background: var(--tinte); color: var(--papier); } .update button { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--primaer); color: var(--auf-primaer); font-weight: 650; } body:has(> .update) .hinweis { bottom: calc(86px + env(safe-area-inset-bottom)); } body:has(> .update) .hinweis:not(.da) { transform: translate(-50%, 160px); }

@@ -1,7 +1,7 @@
 import * as sp from './speicher.js';
 import * as l from './logik.js';
 import { esc, heute, tagName, datumLang, datumKurz, wannText, ich, name, familie, punkt, icon, wahl, leer, haken, aktion, zettel, hinweis, fotoReihe, fotoFeld, fotoText, fotosAus } from './ui.js';
-import { offeneArtikel, artikelZeile, baldLeer, leerKarten, colaKarte } from './einkauf.js';
+import { offeneArtikel, artikelZeile, baldLeer, leerKarten } from './einkauf.js';
 import { verwerfe } from './fotos.js';
 import { melde } from './abgleich.js';
 
@@ -126,6 +126,5 @@ export const start = () => {
     ${tun.length ? `<section><h2>Für dich zu tun</h2><ul>${tun.map(aufgabeZeile).join('')}</ul></section>` : ''}
     ${bald.length ? `<section class="klebezettel"><h2>Wird bald leer</h2><ul>${leerKarten(bald)}</ul></section>` : ''}
     <section><h2>Einkauf</h2><p>${rest > 0 ? `${rest === 1 ? 'Eine Sache' : `${rest} Sachen`} ${eilig.length ? 'außerdem ' : ''}auf der Liste.` : eilig.length ? 'Sonst nichts auf der Liste.' : 'Die Liste ist leer.'}</p><button class="knopf" data-a="tab" data-id="einkauf">Zur Einkaufsliste</button></section>
-    ${colaKarte(true)}
     <section><h2>Am Wochenende</h2>${vor.length ? `<ul class="vorschau">${vor.map(x => `<li>${tagName(x.d)}: ${esc(x.t)}</li>`).join('')}</ul>` : '<p>Noch frei.</p>'}<button class="knopf" data-a="tab" data-id="planen">Wochenende planen</button></section>`;
 };
