@@ -52,6 +52,14 @@ body { --tabs: 40px; } .neu-hier { --tabs: 0px; }
 /* Einstellungen: kleiner Reiter ganz unten. Die Tippfläche reicht bis zum Bildschirmrand. */
 .reiter.mini { flex: 0 0 44px; margin-top: auto; padding: 0; background: color-mix(in srgb, var(--tinte) 7%, var(--tisch)); color: var(--blei); } .mini svg { width: 19px; height: 19px; } .mini::before { content: ''; position: absolute; inset: -2px 0 -8px -8px; } .mini:active { background: color-mix(in srgb, var(--tinte) 14%, var(--tisch)); }
 .neu-hier .register { display: none; }
+/* Reiter auf der rechten Seite: alles gespiegelt, je Handy einstellbar. */
+.rechts .hefter { grid-template-columns: minmax(0, 1fr) var(--tabs); } .rechts .blatt { grid-column: 1; box-shadow: 2px 0 7px #1b18302b; } .rechts :is(.register, .lasche) { grid-column: 2; }
+.rechts .lasche { scale: -1 1; margin: 0 2px 0 -2px; }
+.rechts .reiter { border-radius: 0 10px 10px 0; margin-left: 0; margin-right: 8px; box-shadow: 1px 1px 3px #1b183026, 0 2px 5px #1b183012; } .rechts .reiter[aria-current] span { translate: 3px; } .rechts .mini::before { inset: -2px -8px -8px 0; }
+.rechts .reiter:not(.mini)::after { --m: linear-gradient(to left, #000 33%, transparent 67%) 100% 0 / 300% 100%; } .rechts .reiter[aria-current]:not(.mini)::after { -webkit-mask-position: 0 0; mask-position: 0 0; }
+.rechts :is(.hinweis, .update) { left: calc(50% - var(--tabs) / 2); }
+@media (max-width: 759px) { .rechts .blatt { padding-left: 18px; padding-right: 20px; } }
+@media (min-width: 760px) { body.rechts { --blatt-ecken: 16px 0 0 16px; } .rechts .blatt { border-radius: var(--blatt-ecken); } }
 
 h1 { font: 650 1.85rem/1.1 var(--kopf); margin: 0 0 14px; letter-spacing: -.025em; }
 h1 small { display: block; font: 450 1rem/1.5 var(--text); color: var(--blei); letter-spacing: 0; }
@@ -115,7 +123,7 @@ textarea { height: auto !important; min-height: 78px; padding: 11px 13px !import
 /* Schmal: Beschriftung über dem Feld, näher am eigenen Feld als am nächsten */
 .zettel-inhalt { padding: 8px var(--d); overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(12px, 1.7dvh, 22px); } .zwei > .schalter { align-self: end; min-height: 48px; } .zwei:has(> .schalter) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .zettel section > h3 { margin: 0 0 4px; }
 .feld { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; } .gruppe { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; } .legende, .feld > span { font-weight: 600; font-size: .92rem; }
-.zwei { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: end; }
+.zwei { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: end; } .zwei > .gruppe { gap: 6px; align-self: stretch; grid-template-rows: auto 1fr; } .zwei > .gruppe .wahl span { border-radius: 24px; }
 input:not([type=radio], [type=checkbox], [type=search], [type=file]), select, textarea { width: 100%; min-width: 0; height: 48px; border: 1px solid var(--rand); border-radius: var(--innen, 12px); background: #fff; padding: 0 13px; appearance: none; }
 select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23625F78' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") right 10px center / 20px no-repeat #fff; padding-right: 34px; }
 .wahl label { position: relative; cursor: pointer; } .wahl input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
@@ -125,7 +133,7 @@ select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 /* Breit: Beschriftung links, alle Zeilen teilen dieselbe Spalte */
 @container (width >= 30rem) {
   .zettel-inhalt { grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; row-gap: 28px; } .zettel-inhalt > * { grid-column: 2; }
-  .zettel-inhalt > :is(.feld, .gruppe, .sorte, .was-feld, section, ul), .zettel-inhalt > .zwei > .feld { grid-column: 1 / -1; } .zettel-inhalt > .zwei { display: contents; }
+  .zettel-inhalt > :is(.feld, .gruppe, .sorte, .was-feld, section, ul), .zettel-inhalt > .zwei > :is(.feld, .gruppe) { grid-column: 1 / -1; } .zettel-inhalt > .zwei { display: contents; }
   .feld, .gruppe { grid-template-columns: subgrid; align-items: center; column-gap: 12px; } .feld > span, .legende { text-align: end; }
   .legende { align-self: start; padding-top: 11px; } .gruppe > :not(.legende) { grid-column: 2; } .fotofeld .knopf { justify-self: start; }
 }

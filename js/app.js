@@ -32,6 +32,7 @@ new ResizeObserver(() => legeLasche(false)).observe(register);
 
 function zeichne() {
   document.body.classList.toggle('neu-hier', einst.brauchtEinrichtung());
+  document.body.classList.toggle('rechts', sp.geraet.get('seite') === 'rechts');
   document.body.dataset.tab = tab;
   if (einst.brauchtEinrichtung()) { if (!blatt.querySelector('form')?.contains(document.activeElement)) blatt.innerHTML = einst.willkommen(); register.innerHTML = registerStand = ''; return; }
   const eilig = einkauf.offeneArtikel().filter(a => dringlichkeit(a, heute()) === 0).length;

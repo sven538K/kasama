@@ -26,13 +26,13 @@ export const formulare = {
 aktion('einstellungen', async () => {
   const an = ab.zustand.verbunden && await ab.pushAn().catch(() => false), z = ab.zustand;
   zettel({ titel: 'Einstellungen',
-    inhalt: `<div class="zwei">${namenFelder(familie(), 'ab')}</div>${namenFelder(familie(), 'k')}<div class="gruppe" role="group"><span class="legende">Dieses Handy gehört</span>${wahl('ich', [['a', name('a'), 'wer-a'], ['b', name('b'), 'wer-b']], ich())}</div>
+    inhalt: `<div class="zwei">${namenFelder(familie(), 'ab')}</div><div class="zwei">${namenFelder(familie(), 'k')}<div class="gruppe" role="group"><span class="legende">Reiter</span>${wahl('seite', [['links', 'Links'], ['rechts', 'Rechts']], sp.geraet.get('seite') || 'links')}</div></div><div class="gruppe" role="group"><span class="legende">Dieses Handy gehört</span>${wahl('ich', [['a', name('a'), 'wer-a'], ['b', name('b'), 'wer-b']], ich())}</div>
       <section><h3>Gemeinsame Liste</h3>${z.fehler ? `<p class="fehler">${esc(z.fehler)}</p>` : `<p>${z.verbunden ? 'Verbunden.' : 'Einträge bleiben nur auf diesem Handy.'}${z.verbunden && sp.offen.size ? ` ${sp.offen.size} Einträge warten auf Netz.` : ''}</p>`}
       <div class="paar">${z.verbunden ? `<button type="button" class="knopf" data-a="push" ${an ? 'data-an="1"' : ''}>${an ? 'Mitteilungen ausschalten' : 'Mitteilungen einschalten'}</button>${an ? '<button type="button" class="knopf still" data-a="push-probe">Probe senden</button>' : ''}<button type="button" class="knopf still" data-a="schluessel-kopieren">Schlüssel kopieren</button>${z.abgelehnt ? '<button type="button" class="knopf" data-a="verbinden">Neuen Schlüssel eintragen</button>' : ''}<button type="button" class="knopf still" data-a="trennen">Trennen</button>` : '<button type="button" class="knopf" data-a="verbinden">Handys verbinden</button>'}</div></section>
       <section><h3>Sicherung</h3><p>Fotos sind in der Datei nicht enthalten.</p><div class="paar"><button type="button" class="knopf" data-a="sichern">Als Datei speichern</button><label class="knopf still">Datei einlesen<input type="file" accept="application/json,.json" class="nur-lesen" id="einlesen"></label></div></section>
       <section><h3>App</h3><button type="button" class="knopf" data-a="update-suchen">Nach Updates suchen</button></section>`,
     speichern: w => {
-      const f = familie(), wechsel = w.ich !== ich(); sp.geraet.set('ich', w.ich);
+      const f = familie(), wechsel = w.ich !== ich(); sp.geraet.set('ich', w.ich); sp.geraet.set('seite', w.seite);
       if (['a', 'b', 'k'].some(k => w[k] !== f[k])) sp.setze('einst', { a: w.a, b: w.b, k: w.k }, 'einst-familie');
       zeichne(); if (wechsel) ab.pushZuordnen().catch(() => {});
     } });
