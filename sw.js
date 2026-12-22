@@ -1,4 +1,4 @@
-const LAGER = 'kasama-1';
+const LAGER = 'kasama-2';
 const HUELLE = ['./', 'css/stil.css', 'js/app.js', 'js/ui.js', 'js/einkauf.js', 'js/kalender.js', 'js/einstellungen.js', 'js/logik.js', 'js/daten.js', 'js/speicher.js', 'js/abgleich.js', 'js/fotos.js', 'js/config.js',
   'fonts/figtree.woff2', 'fonts/bricolage.woff2', 'data/angebote.json', 'icons/icon.svg', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(LAGER).then(c => c.addAll(HUELLE)).then(() => self.skipWaiting())));
