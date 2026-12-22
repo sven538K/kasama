@@ -29,7 +29,7 @@ const deal = (a, nurLaden = null) => {
 export function artikelZeile(a, { laden = true, imLaden = null } = {}) {
   const d = l.dringlichkeit(a, heute());
   return `<li class="posten ${a.erledigt ? 'fertig' : ''}" data-wisch="${esc(a.id)}">${haken('artikel-ab', a.id, Boolean(a.erledigt), `${a.name} gekauft`)}
-    <div class="posten-text"><button class="posten-name" data-a="artikel-auf" data-id="${a.id}"><span class="strich">${esc(a.name)}</span>${a.menge ? ` <small>${esc(a.menge)}</small>` : ''}</button>
+    <div class="posten-text"><button class="posten-name" data-a="artikel-auf" data-id="${a.id}"><span class="strich">${esc(a.name)}</span>${a.marke || a.menge ? ` <small>${esc([a.marke, a.menge].filter(Boolean).join(', '))}</small>` : ''}</button>
     ${a.erledigt ? '' : `<div class="klein">${a.wann ? `<span class="${d <= 1 ? 'eilig' : ''}">${wannText(a.wann)}</span>` : ''}${a.wichtig ? '<span class="eilig">wichtig</span>' : ''}${laden ? `<span>${esc(ladenName(a.laden))}</span>` : a.laden ? '' : '<span>egal wo</span>'}${deal(a, imLaden)}</div>`}</div>${punkt(a.von)}</li>`;
 }
 export const leerKarten = liste => liste.map(({ p, s }) => `<li class="leerbald"><div><b>${esc(p.name)}</b><span>${leerText(s.rest)}, ihr kauft alle ${dauer(s.tage)}</span></div>
@@ -38,7 +38,7 @@ export const leerKarten = liste => liste.map(({ p, s }) => `<li class="leerbald"
 /* ---------- Ansichten ---------- */
 function knoepfe() {
   const q = l.slug(suche), drauf = new Set(offeneArtikel().map(a => a.produkt)), alle = sp.alle('produkt');
-  const treffer = q ? alle.filter(p => l.slug(p.name).includes(q)).slice(0, 12) : l.schnellwahl(alle, kaeufe(), heute(), 40).filter(p => !drauf.has(p.id)).slice(0, drauf.size ? 9 : 14);
+  const treffer = q ? alle.filter(p => l.slug(p.name).includes(q) || p.marken?.some(m => l.slug(m).includes(q))).slice(0, 12) : l.schnellwahl(alle, kaeufe(), heute(), 40).filter(p => !drauf.has(p.id)).slice(0, drauf.size ? 9 : 14);
   const genau = alle.some(p => l.slug(p.name) === q);
   return `${q && !genau ? `<button class="chip neu" data-a="neu-name">${icon('plus')}${esc(suche)}</button>` : ''}${treffer.map(p => `<button class="chip ${drauf.has(p.id) ? 'drauf' : ''}" data-a="neu" data-id="${esc(p.id)}">${esc(p.name)}${drauf.has(p.id) ? '<span class="nur-lesen">, steht schon drauf</span>' : ''}</button>`).join('')}`;
 }
@@ -150,6 +150,7 @@ function artikelZettel(p, a = null) {
     titel: p.name || 'Aufschreiben', knopf: a ? 'Speichern' : 'Auf die Liste', loeschen: Boolean(a),
     inhalt: `<div class="gruppe" role="group"><span class="legende">Wo?</span>${ladenWahl({ ...p, laden: a ? a.laden : p.laden })}</div><p class="tipp" id="tourtipp"></p>
       <div class="gruppe" role="group"><span class="legende">Bis wann?</span>${wahl('wann', tage, eigen ? 'datum' : wann)}<input type="date" name="datum" aria-label="Datum" value="${eigen ? wann : ''}" min="${h}"></div>
+      <label class="feld"><span>Marke</span><input name="marke" list="marken" maxlength="40" autocomplete="off" placeholder="Egal" value="${esc(a?.marke ?? p.marke ?? '')}"><datalist id="marken">${(p.marken || []).map(m => `<option value="${esc(m)}">`).join('')}</datalist></label>
       <div class="zwei"><label class="feld"><span>Menge</span><input name="menge" maxlength="40" placeholder="z. B. 2 kg" value="${esc(a?.menge ?? p.menge ?? '')}"></label>
       <label class="feld"><span>Sorte</span><select name="kat">${Object.entries(KATEGORIEN).map(([k, t]) => `<option value="${k}" ${k === p.kat ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
       <label class="schalter"><input type="checkbox" name="wichtig" value="1" ${a?.wichtig ? 'checked' : ''}><span>Wichtig, nach oben damit</span></label>`,
@@ -164,17 +165,19 @@ function artikelZettel(p, a = null) {
       const im = laden && sp.hol('laden', laden)?.sortiment;
       if (im?.length && !sp.hol('produkt', p.id) && w.kat === p.kat && !im.includes(w.kat)) w.kat = im[0];
       const { id, ...rest } = sp.hol('produkt', p.id) || p;
-      sp.setze('produkt', { ...rest, laden, kat: w.kat, menge: w.menge }, p.id);
+      // Die letzte Marke steht beim nächsten Mal schon da, frühere kommen als Vorschlag.
+      const marke = w.marke.trim(), marken = [...new Set([marke, ...(rest.marken || [])])].filter(Boolean).slice(0, 8);
+      sp.setze('produkt', { ...rest, laden, kat: w.kat, menge: w.menge, marke, marken }, p.id);
       // Gleiches Produkt doppelt? Dann den vorhandenen Eintrag anpassen.
       const da = a || offeneArtikel().find(x => x.produkt === p.id);
-      const neu = { ...da, produkt: p.id, name: p.name, kat: w.kat, laden, menge: w.menge, wann: bis || null, wichtig: Boolean(w.wichtig), von: da?.von || ich(), erledigt: null };
+      const neu = { ...da, produkt: p.id, name: p.name, kat: w.kat, laden, marke, menge: w.menge, wann: bis || null, wichtig: Boolean(w.wichtig), von: da?.von || ich(), erledigt: null };
       const aid = sp.setze('artikel', neu, da?.id);
       suche = ''; zeichne();
       hinweis(da ? `${p.name} geändert` : `${p.name} steht auf der Liste`);
       const eilig = bis && bis <= h;
-      if (!da || neu.wann !== da.wann || neu.laden !== da.laden || neu.wichtig !== da.wichtig) melde({
+      if (!da || neu.wann !== da.wann || neu.laden !== da.laden || neu.wichtig !== da.wichtig || marke !== (da.marke || '')) melde({
         titel: eilig ? `Heute noch: ${p.name}` : `${name(ich())}: ${p.name}`,
-        text: [w.menge, laden ? ladenName(laden) : 'egal wo', bis && !eilig ? `bis ${wannText(bis)}` : '', w.wichtig ? 'wichtig' : ''].filter(Boolean).join(', '),
+        text: [marke, w.menge, laden ? ladenName(laden) : 'egal wo', bis && !eilig ? `bis ${wannText(bis)}` : '', w.wichtig ? 'wichtig' : ''].filter(Boolean).join(', '),
         dringend: Boolean(eilig), tag: aid, tab: 'einkauf' });
     },
   });
