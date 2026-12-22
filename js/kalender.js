@@ -14,7 +14,7 @@ const zwischen = (von, bis, filter = () => true) => sp.alle('termin').filter(fil
   .sort((a, b) => a.tag.localeCompare(b.tag) || (a.zeit || '').localeCompare(b.zeit || ''));
 
 const terminZeile = t => `<li><button class="termin ${t.kind ? 'von-kind' : ''}" data-a="termin-auf" data-id="${t.id}"><span class="zeit">${t.zeit || 'ganztags'}</span><span class="was"><b>${esc(t.titel)}</b>${[t.ort, t.mitbringen && `mitbringen: ${t.mitbringen}`].filter(Boolean).map(x => `<small>${esc(x)}</small>`).join('')}</span>${(t.wer || []).map(punkt).join('')}</button>${fotoReihe(t.fotos)}</li>`;
-const nachTagen = liste => [...Map.groupBy(liste, t => t.tag)].map(([tag, ts]) => `<section class="tag"><h2>${tag === heute() ? 'Heute' : tag === l.plusTage(heute(), 1) ? 'Morgen' : tagName(tag)} <small>${datumLang(tag)}</small></h2><ul>${ts.map(terminZeile).join('')}</ul></section>`).join('');
+const nachTagen = liste => [...Map.groupBy(liste, t => t.tag)].map(([tag, ts]) => `<section class="tag"><h2>${tag === heute() ? 'Heute' : tag === l.plusTage(heute(), 1) ? 'Morgen' : tagName(tag)} <small>${datumLang(tag)}</small></h2><ul>${ts.map(x => x.plan ? planZeile(x) : terminZeile(x)).join('')}</ul></section>`).join('');
 
 export const termine = () => {
   const t = zwischen(heute(), l.plusTage(heute(), 90));
@@ -119,17 +119,21 @@ aktion('plan-auf', el => {
 
 /* ---------- Startseite ---------- */
 export const start = () => {
-  const h = heute(), t = zwischen(h, l.plusTage(h, 1));
+  const h = heute(), morgen = l.plusTage(h, 1);
+  const t = [...zwischen(h, morgen), ...sp.alle('plan').filter(x => x.datum === h || x.datum === morgen).map(x => ({ ...x, tag: x.datum, plan: true }))]
+    .sort((a, b) => a.tag.localeCompare(b.tag) || nachZeit(a, b));
   const eilig = offeneArtikel().filter(a => l.dringlichkeit(a, h) <= 1).sort(l.nachDringlichkeit(h));
   const tun = sortiert(sp.alle('aufgabe').filter(a => !a.erledigt && l.dringlichkeit(a, h) <= 2 && (!a.wer || a.wer === ich())));
   const bald = baldLeer(), rest = offeneArtikel().length - eilig.length;
   const sa = l.wochentag(h) === 0 ? h : l.naechsterSamstag(h), we = [...new Set([sa, l.wochentag(h) === 0 ? h : l.plusTage(sa, 1)])];
-  const vor = [...zwischen(we[0], we.at(-1)).map(x => ({ d: x.tag, zeit: x.zeit, t: x.titel })), ...sp.alle('plan').filter(x => we.includes(x.datum)).map(x => ({ d: x.datum, zeit: x.zeit, t: x.titel }))].sort((a, b) => a.d.localeCompare(b.d) || nachZeit(a, b));
+  const alleVor = [...zwischen(we[0], we.at(-1)).map(x => ({ d: x.tag, zeit: x.zeit, t: x.titel })), ...sp.alle('plan').filter(x => we.includes(x.datum)).map(x => ({ d: x.datum, zeit: x.zeit, t: x.titel }))].sort((a, b) => a.d.localeCompare(b.d) || nachZeit(a, b));
+  // Heute und morgen stehen schon oben, das Wochenende wiederholt sie nicht.
+  const vor = alleVor.filter(x => x.d > morgen);
   return `<h1>${tagName(h)} <small>${datumLang(h)}</small></h1>
     ${eilig.length ? `<section><h2>Bitte mitbringen</h2><ul>${eilig.map(a => artikelZeile(a)).join('')}</ul></section>` : ''}
-    ${t.length ? nachTagen(t) : `<section><h2>Heute und morgen</h2><p>Keine Termine.</p></section>`}
+    ${t.length ? nachTagen(t) : `<section><h2>Heute und morgen</h2><p>Nichts geplant.</p></section>`}
     ${tun.length ? `<section><h2>Für dich zu tun</h2><ul>${tun.map(aufgabeZeile).join('')}</ul></section>` : ''}
     ${bald.length ? `<section class="klebezettel"><h2>Wird bald leer</h2><ul>${leerKarten(bald)}</ul></section>` : ''}
     <section><h2>Einkauf</h2><p>${rest > 0 ? `${rest === 1 ? 'Eine Sache' : `${rest} Sachen`} ${eilig.length ? 'außerdem ' : ''}auf der Liste.` : eilig.length ? 'Sonst nichts auf der Liste.' : 'Die Liste ist leer.'}</p><button class="knopf" data-a="tab" data-id="einkauf">Zur Einkaufsliste</button></section>
-    <section><h2>Am Wochenende</h2>${vor.length ? `<ul class="vorschau">${vor.map(x => `<li>${tagName(x.d)}${x.zeit ? `, ${esc(x.zeit)}` : ''}: ${esc(x.t)}</li>`).join('')}</ul>` : '<p>Noch frei.</p>'}<button class="knopf" data-a="tab" data-id="planen">Wochenende planen</button></section>`;
+    ${alleVor.length && !vor.length ? '' : `<section><h2>Am Wochenende</h2>${vor.length ? `<ul class="vorschau">${vor.map(x => `<li>${tagName(x.d)}${x.zeit ? `, ${esc(x.zeit)}` : ''}: ${esc(x.t)}</li>`).join('')}</ul>` : '<p>Noch frei.</p>'}<button class="knopf" data-a="tab" data-id="planen">Wochenende planen</button></section>`}`;
 };
