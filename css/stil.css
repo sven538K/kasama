@@ -31,7 +31,9 @@ ul { list-style: none; padding: 0; }
 .nur-lesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* Hefter: links die Reiter, rechts das Papier */
-.hefter { height: 100dvh; display: grid; grid-template-columns: 40px minmax(0, 1fr); max-width: 880px; margin: auto; padding-top: env(safe-area-inset-top); }
+/* --tabs: Breite der Reiter. Hinweise sitzen damit mittig auf dem Blatt statt auf dem ganzen Bildschirm. */
+body { --tabs: 40px; } .neu-hier { --tabs: 0px; }
+.hefter { height: 100dvh; display: grid; grid-template-columns: var(--tabs) minmax(0, 1fr); max-width: 880px; margin: auto; padding-top: env(safe-area-inset-top); }
 .blatt { grid-column: 2; grid-row: 1; position: relative; overflow-y: auto; overscroll-behavior: contain; background: var(--korn), var(--papier); padding: 26px 18px max(20px, env(safe-area-inset-bottom)) 20px; }
 .register { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 4px; padding: 14px 0 calc(14px + env(safe-area-inset-bottom)); }
 .reiter { position: relative; flex: 1 1 0; max-height: 128px; min-height: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--r) 60%, var(--tisch)); text-decoration: none; color: var(--tinte); border-radius: 10px 0 0 10px; margin-left: 8px; }
@@ -39,7 +41,7 @@ ul { list-style: none; padding: 0; }
 .reiter[aria-current] { background: var(--r); margin-left: 3px; } .reiter[aria-current] span { font-weight: 750; }
 .reiter b { position: absolute; top: 6px; left: 50%; translate: -50%; min-width: 18px; height: 18px; border-radius: 9px; background: var(--akzent); font-size: .72rem; line-height: 18px; text-align: center; }
 .r-heute { --r: var(--sonne); } .r-einkauf { --r: var(--minze); } .r-termine { --r: var(--himmel); } .r-kind { --r: var(--rosa); } .r-aufgaben { --r: var(--pfirsich); } .r-planen { --r: var(--flieder); }
-.neu-hier .register { display: none; } .neu-hier .hefter { grid-template-columns: 0 1fr; }
+.neu-hier .register { display: none; }
 
 h1 { font: 650 1.85rem/1.1 var(--kopf); margin: 0 48px 14px 0; letter-spacing: -.025em; }
 h1 small { display: block; font: 450 1rem/1.5 var(--text); color: var(--blei); letter-spacing: 0; }
@@ -129,7 +131,7 @@ select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
   .legende { align-self: start; padding-top: 11px; } .gruppe > :not(.legende) { grid-column: 2; } .fotofeld .knopf { justify-self: start; }
 }
 .fehler { color: var(--rot); font-weight: 600; } .zettel form > .fehler { padding: 0 var(--d) 6px; } .kaufkopf { display: flex; align-items: center; justify-content: space-between; } .kaufkopf .rund { background: var(--tab); } .kaeufe { display: grid; gap: 8px; } .kaeufe:not(:empty) { margin-top: 8px; } .kaeufe li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; } .kaeufe input { width: 100%; min-width: 0; }
-.hinweis { position: fixed; z-index: 5; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translate(-50%, 90px); visibility: hidden; display: flex; gap: 14px; align-items: center; width: max-content; max-width: calc(100% - 32px); background: var(--tinte); color: var(--papier); padding: 12px 18px; border-radius: 14px; transition: transform .2s, visibility .2s; } .hinweis.da { transform: translate(-50%, 0); visibility: visible; } .hinweis button { color: var(--angebot); font-weight: 650; min-height: 32px; }
+.hinweis { position: fixed; z-index: 5; left: calc(50% + var(--tabs) / 2); bottom: calc(18px + env(safe-area-inset-bottom)); transform: translate(-50%, 90px); visibility: hidden; display: flex; gap: 14px; align-items: center; width: max-content; max-width: calc(100% - var(--tabs) - 28px); background: var(--tinte); color: var(--papier); padding: 12px 18px; border-radius: 14px; transition: transform .2s, visibility .2s; } .hinweis.da { transform: translate(-50%, 0); visibility: visible; } .hinweis button { flex: none; color: var(--angebot); font-weight: 650; min-height: 32px; }
 .willkommen { max-width: 400px; margin: 6dvh auto 0; } .willkommen h1 { font-size: 2.5rem; } .willkommen > p { color: var(--blei); } .willkommen form { display: grid; gap: 22px; margin-top: 28px; }
 
 /* Fotos */
@@ -140,11 +142,11 @@ select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 .bild > div { overflow: auto; display: grid; place-items: safe center; } .bild img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; } .bild img.nah { max-width: none; max-height: none; width: 220%; cursor: zoom-out; } .bild > p { place-self: center; padding: 24px; text-align: center; } .bild nav { display: flex; justify-content: center; align-items: center; gap: 20px; padding: 6px 0 calc(10px + env(safe-area-inset-bottom)); }
 
 @media (min-width: 760px) {
-  .hefter { grid-template-columns: 48px minmax(0, 1fr); padding: 24px 0; } .blatt { border-radius: 0 16px 16px 0; padding: 38px 52px 64px; } .einst { right: 32px; top: 28px; }
+  body:not(.neu-hier) { --tabs: 48px; } .hefter { padding: 24px 0; } .blatt { border-radius: 0 16px 16px 0; padding: 38px 52px 64px; } .einst { right: 32px; top: 28px; }
   .werktage, .wochenende > div { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; } .zettel { margin: auto; border-radius: var(--R); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
-.update { position: fixed; z-index: 6; bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 32px); padding: 6px 6px 6px 18px; border-radius: 16px; background: var(--tinte); color: var(--papier); } .update button { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--primaer); color: var(--auf-primaer); font-weight: 650; } body:has(> .update) .hinweis { bottom: calc(86px + env(safe-area-inset-bottom)); } body:has(> .update) .hinweis:not(.da) { transform: translate(-50%, 160px); }
+.update { position: fixed; z-index: 6; bottom: calc(18px + env(safe-area-inset-bottom)); left: calc(50% + var(--tabs) / 2); translate: -50% 0; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - var(--tabs) - 28px); padding: 6px 6px 6px 18px; border-radius: 16px; background: var(--tinte); color: var(--papier); } .update button { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--primaer); color: var(--auf-primaer); font-weight: 650; } body:has(> .update) .hinweis { bottom: calc(86px + env(safe-area-inset-bottom)); } body:has(> .update) .hinweis:not(.da) { transform: translate(-50%, 160px); }
 /* Schnellauswahl: feste Höhe, damit Suche und Filter beim Tippen nicht springen. */
 .dazu { min-height: 52px; } .blatt .dazu + section:not(:has(h2)) { margin-top: 8px; } .auswahl { grid-column: 1 / -1 !important; min-width: 0; } .suchzeile { position: sticky; top: -8px; z-index: 1; background: var(--papier); padding-bottom: 6px; }
 .auswahl section + section { margin-top: 14px; } .zettel .auswahl h3 { margin: 0 0 6px; }
