@@ -41,7 +41,7 @@ function zeichne() {
   if (reiter !== registerStand) register.innerHTML = registerStand = reiter;
   for (const r of register.children) r.classList.contains(`r-${tab}`) ? r.setAttribute('aria-current', 'page') : r.removeAttribute('aria-current');
   legeLasche(true);
-  blatt.innerHTML = TABS[tab][1]();
+  blatt.innerHTML = `<div class="seite">${TABS[tab][1]()}</div>`;
   fuelle(blatt);
 }
 const wechsle = () => { const neu = ausHash(); if (neu !== tab) { tab = neu; zeichne(); blatt.scrollTop = 0; blatt.focus({ preventScroll: true }); } };
