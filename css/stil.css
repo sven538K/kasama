@@ -90,8 +90,9 @@ h3 { font: 600 .9rem/1.3 var(--text); color: var(--blei); margin: 12px 0 0; }
 .vorraete i { display: block; height: 8px; margin: 8px 0; border-radius: 4px; background: linear-gradient(var(--f), var(--f)) 0 / max(var(--b), 4%) 100% no-repeat, var(--linie); --f: #7FD3AA; } .vorraete i.knapp { --f: var(--akzent); }
 
 /* Termine und Planung */
-.termin { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 12px 0; border-bottom: 1px solid var(--linie); } .termin .wer { margin-top: 0; } .zeit { flex: 0 0 4.4em; color: var(--blei); font-variant-numeric: tabular-nums; } .was { flex: 1; min-width: 0; overflow-wrap: anywhere; } .was b { font-weight: 550; } .was small { display: block; white-space: pre-line; color: var(--blei); font-size: .88rem; }
-.termin:has(+ .fotos) { border-bottom: 0; } .tag .fotos { border-bottom: 1px solid var(--linie); padding: 0 0 14px calc(4.4em + 10px); }
+.karte { --karte: var(--sonne); background: color-mix(in srgb, var(--karte) 70%, var(--papier)); border-radius: 14px; margin-bottom: 8px; } .karte.von-kind { --karte: var(--rosa); }
+.termin { display: flex; gap: 12px; align-items: flex-start; width: 100%; min-height: 44px; padding: 10px 14px; } .termin .wer { margin-top: 0; box-shadow: 0 0 0 2px var(--papier); } .zeit { flex: none; font-variant-numeric: tabular-nums; } .was { flex: 1; min-width: 0; overflow-wrap: anywhere; } .was b { font-weight: 550; } .was small { display: block; white-space: pre-line; color: var(--blei); font-size: .88rem; }
+.karte .was small { color: var(--tinte); } .karte .fotos { margin: 0; padding: 2px 14px 14px; } .karte .fotos button { border-radius: 8px; }
 input::-webkit-date-and-time-value { text-align: left; } .vergangenes { margin-top: 28px; }
 textarea { height: auto !important; min-height: 78px; padding: 11px 13px !important; line-height: 1.4; resize: none; field-sizing: content; } input:disabled { opacity: .45; }
 

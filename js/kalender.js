@@ -26,7 +26,7 @@ const zeile = t => {
   const klein = [t.letzter > t.tag && `bis ${tagName(t.letzter)}, ${datumLang(t.letzter)}`, t.einmal && OFT[t.wiederholung], t.ort, t.mitbringen && `mitbringen: ${t.mitbringen}`, t.text].filter(Boolean);
   // Sind alle dabei, sagen die Punkte nichts aus.
   const wer = t.wer?.length < 3 ? t.wer : [];
-  return `<li data-wisch="${esc(t.id)}" data-wisch-art="${t.quelle}"><button class="termin" data-a="eintrag-auf" data-id="${esc(t.id)}" data-quelle="${t.quelle}">${t.datum ? `<span class="zeit">${esc(t.zeit || 'ganztags')}</span>` : ''}<span class="was"><b>${esc(t.titel)}</b>${klein.map(x => `<small>${esc(x)}</small>`).join('')}</span>${wer.map(punkt).join('')}</button>${fotoReihe(t.fotos)}</li>`;
+  return `<li class="karte ${t.kind ? 'von-kind' : ''}" data-wisch="${esc(t.id)}" data-wisch-art="${t.quelle}"><button class="termin" data-a="eintrag-auf" data-id="${esc(t.id)}" data-quelle="${t.quelle}">${t.zeit ? `<span class="zeit">${esc(t.zeit)}</span>` : ''}<span class="was"><b>${esc(t.titel)}</b>${klein.map(x => `<small>${esc(x)}</small>`).join('')}</span>${wer.map(punkt).join('')}</button>${fotoReihe(t.fotos)}</li>`;
 };
 const nachTagen = liste => { const h = heute(); return [...Map.groupBy(liste, t => t.tag)].map(([tag, ts]) => `<section class="tag"><h2>${tag === h ? 'Heute' : tag === l.plusTage(h, 1) ? 'Morgen' : tagName(tag)} <small>${datumLang(tag)}${Math.abs(l.tageBis(h, tag)) > 180 ? ` ${tag.slice(0, 4)}` : ''}</small></h2><ul>${ts.map(zeile).join('')}</ul></section>`).join(''); };
 
