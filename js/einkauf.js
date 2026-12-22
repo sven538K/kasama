@@ -186,17 +186,20 @@ function ordneEin(p, g) {
 }
 aktion('auswahl', () => {
   let suche = '', neu = new Set(), frisch = null, ordnen = false; const filter = new Set();
+  // Löschen: Antippen löscht den Artikel sofort, er bleibt aber durchgestrichen stehen, bis man fertig ist. Nochmal tippen holt ihn zurück.
+  let loescht = false; const geloescht = new Map();
+  const produkte = () => loescht ? [...sp.alle('produkt').filter(p => !geloescht.has(p.id)), ...[...geloescht.values()].map(x => x.p)] : sp.alle('produkt');
   const entfernt = new Map(); // Versehentlich abgewählt? Nochmal tippen holt den Eintrag samt Angaben zurück.
-  const chip = (p, drauf) => `<button type="button" class="chip" data-p="${esc(p.id)}" aria-pressed="${drauf.has(p.id)}">${esc(p.name)}</button>`;
-  const treffer = q => sp.alle('produkt').filter(p => l.slug(p.name).includes(q) || p.marken?.some(m => l.slug(m).includes(q)))
+  const chip = (p, drauf) => `<button type="button" class="chip" data-p="${esc(p.id)}" aria-pressed="${loescht ? geloescht.has(p.id) : drauf.has(p.id)}">${esc(p.name)}</button>`;
+  const treffer = q => produkte().filter(p => l.slug(p.name).includes(q) || p.marken?.some(m => l.slug(m).includes(q)))
     .sort((a, b) => l.slug(b.name).startsWith(q) - l.slug(a.name).startsWith(q)).slice(0, 24);
   const inhalt = () => {
-    const alle = sortiertNachRegal(sp.alle('produkt')), drauf = new Set(offeneArtikel().map(a => a.produkt)), q = l.slug(suche);
+    const alle = sortiertNachRegal(produkte()), drauf = new Set(offeneArtikel().map(a => a.produkt)), q = l.slug(suche);
     const chips = ps => `<div class="chips">${ps.map(p => chip(p, drauf)).join('')}</div>`;
-    if (suche.trim()) return `<div class="chips">${treffer(q).map(p => chip(p, drauf)).join('')}${alle.some(p => l.slug(p.name) === q) ? '' : `<button type="button" class="chip neu" data-neu>${esc(suche.trim())} neu anlegen</button>`}</div>`;
+    if (suche.trim()) return `<div class="chips">${treffer(q).map(p => chip(p, drauf)).join('')}${loescht || alle.some(p => l.slug(p.name) === q) ? '' : `<button type="button" class="chip neu" data-neu>${esc(suche.trim())} neu anlegen</button>`}</div>`;
     const zeile = p => `<label class="einordnen"><b>${esc(p.name)}</b><select data-g="${esc(p.id)}" aria-label="${esc(p.name)} gehört zu">${gruppenWahl(regal(p)).replace('>Eigene<', '>Wozu gehört das?<')}</select></label>`;
-    const f = frisch && sp.hol('produkt', frisch);
-    return (f ? zeile(f) : '') + faecher(alle).filter(([k]) => !filter.size || filter.has(k)).map(([k, t, ps]) => k === 'eigene'
+    const f = !loescht && frisch && sp.hol('produkt', frisch);
+    return (loescht ? '<p class="tipp">Tipp an, was ihr nicht mehr braucht. Es geht auch von der Einkaufsliste. Nochmal tippen holt es zurück.</p>' : f ? zeile(f) : '') + faecher(alle).filter(([k]) => !filter.size || filter.has(k)).map(([k, t, ps]) => k === 'eigene' && !loescht
       ? `<section><div class="eigenkopf"><h3>${t}</h3><button type="button" class="textknopf" data-ordnen>${ordnen ? 'Fertig sortiert' : 'Einsortieren'}</button></div>${ordnen ? ps.map(zeile).join('') : chips(ps)}</section>`
       : `<section><h3>${t}</h3>${chips(ps)}</section>`).join('');
   };
@@ -211,6 +214,14 @@ aktion('auswahl', () => {
     inhalt: `<div class="auswahl"><div class="suchzeile"><input type="search" id="suche" enterkeyhint="done" autocomplete="off" placeholder="Suchen oder neu aufschreiben" aria-label="Suchen oder neu aufschreiben" maxlength="60"><button type="button" class="filterknopf" aria-label="Filter" aria-expanded="false" aria-controls="filter">${icon('filter')}<b hidden></b></button>
       <div class="filter" id="filter" role="group" aria-label="Nur zeigen" hidden><div id="kreuze">${kreuze()}</div><button type="button" class="knopf still" data-alles disabled>Alles zeigen</button></div></div><div id="regale">${inhalt()}</div></div>` });
   const d = document.getElementById('zettel'), feld = d.querySelector('#suche'), regale = d.querySelector('#regale'), fertig = d.querySelector('button[value=ok]');
+  fertig.insertAdjacentHTML('beforebegin', '<button type="button" class="knopf still" data-weg>Löschen</button>');
+  const wegKnopf = d.querySelector('[data-weg]');
+  wegKnopf.addEventListener('click', () => {
+    loescht = !loescht; geloescht.clear(); klappe(false);
+    d.querySelector('.auswahl').classList.toggle('loescht', loescht); d.querySelector('#zettel-titel').textContent = loescht ? 'Was soll weg?' : 'Was braucht ihr?';
+    feld.placeholder = loescht ? 'Suchen' : 'Suchen oder neu aufschreiben'; feld.setAttribute('aria-label', feld.placeholder);
+    wegKnopf.textContent = loescht ? 'Zurück' : 'Löschen'; neuZeigen();
+  });
   const auf = d.querySelector('.filterknopf'), liste = d.querySelector('#filter'), zahl = auf.querySelector('b');
   const klappe = an => { liste.hidden = !an; auf.setAttribute('aria-expanded', an); };
   auf.addEventListener('click', () => klappe(liste.hidden));
@@ -225,6 +236,7 @@ aktion('auswahl', () => {
     leeren(); d.querySelector('.zettel-inhalt').scrollTop = 0;
   };
   const zeig = () => {
+    if (loescht) { regale.querySelectorAll('[data-p]').forEach(k => k.setAttribute('aria-pressed', geloescht.has(k.dataset.p))); return; }
     const drauf = new Set(offeneArtikel().map(a => a.produkt));
     regale.querySelectorAll('[data-p]').forEach(k => k.setAttribute('aria-pressed', drauf.has(k.dataset.p)));
     const n = [...neu].filter(id => drauf.has(id)).length; fertig.textContent = n ? `Fertig, ${n} neu` : 'Fertig';
@@ -246,12 +258,13 @@ aktion('auswahl', () => {
     const oben = d.querySelector('.zettel-inhalt').scrollTop; neuZeigen(); d.querySelector('.zettel-inhalt').scrollTop = oben;
   });
   const anlegen = () => {
-    const n = suche.trim(), q = l.slug(n); if (!n) return;
+    const n = suche.trim(), q = l.slug(n); if (!n || loescht) return;
     const ts = treffer(q), da = ts.find(p => l.slug(p.name) === q) || (ts.length === 1 ? ts[0] : null);
     let p = da;
     if (!p) {
       const limo = l.LIMO.test(q), id = 'p-' + (q || sp.neueId());
-      sp.setze('produkt', { name: n[0].toUpperCase() + n.slice(1), kat: limo ? 'getraenke' : 'lebensmittel', laden: null }, id); p = sp.hol('produkt', id);
+      // Einen gelöschten mitgelieferten Artikel gibt es so zurück, wie er war.
+      sp.setze('produkt', PRODUKTE.find(x => x.id === id) || { name: n[0].toUpperCase() + n.slice(1), kat: limo ? 'getraenke' : 'lebensmittel', laden: null }, id); p = sp.hol('produkt', id);
     }
     if (!offeneArtikel().some(a => a.produkt === p.id)) dazu(p);
     frisch = regal(p) === 'eigene' ? p.id : null;
@@ -262,7 +275,13 @@ aktion('auswahl', () => {
   regale.addEventListener('click', e => {
     if (e.target.closest('[data-neu]')) { anlegen(); return; }
     if (e.target.closest('[data-ordnen]')) { ordnen = !ordnen; frisch = null; regale.innerHTML = inhalt(); return; }
-    const p = sp.hol('produkt', e.target.closest('[data-p]')?.dataset.p); if (!p) return;
+    const pid = e.target.closest('[data-p]')?.dataset.p;
+    if (loescht && pid) {
+      if (geloescht.has(pid)) { const { p, drauf } = geloescht.get(pid); sp.setze('produkt', p, pid); drauf.forEach(a => sp.setze('artikel', a)); geloescht.delete(pid); }
+      else { const drauf = offeneArtikel().filter(a => a.produkt === pid), p = sp.loesche('produkt', pid); if (p) { drauf.forEach(a => { sp.loesche('artikel', a.id); vergiss(a.id); }); geloescht.set(pid, { p, drauf }); } }
+      zeig(); return;
+    }
+    const p = sp.hol('produkt', pid); if (!p) return;
     const drauf = offeneArtikel().filter(a => a.produkt === p.id);
     if (drauf.length) drauf.forEach(a => { if (!neu.has(p.id)) entfernt.set(p.id, a); sp.loesche('artikel', a.id); vergiss(a.id); }); else dazu(p);
     if (suche) leeren();
