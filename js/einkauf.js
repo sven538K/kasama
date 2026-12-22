@@ -74,13 +74,7 @@ function ladenSeite() {
     <div class="paar"><button class="knopf" data-a="laden-auf" data-id="">${icon('plus')}Laden</button><button class="knopf" data-a="ort-auf" data-id="">${icon('plus')}Ort</button></div>`;
 }
 
-function prospektSeite() {
-  const links = laeden().filter(x => /^https:\/\//.test(x.prospekt || ''));
-  return links.length ? `<p class="einleitung">Öffnet die Seite des Ladens mit Angeboten und Prospekten.</p><p class="chips">${links.map(x => `<a class="chip" href="${esc(x.prospekt)}" target="_blank" rel="noopener noreferrer">${esc(x.name)}</a>`).join('')}</p>`
-    : leer('Kein Prospekt hinterlegt.');
-}
-
-const SEITEN = { liste: ['Liste', liste], prospekte: ['Prospekte', prospektSeite], vorrat: ['Vorrat', vorratSeite], laeden: ['Läden', ladenSeite] };
+const SEITEN = { liste: ['Liste', liste], vorrat: ['Vorrat', vorratSeite], laeden: ['Läden', ladenSeite] };
 export const einkauf = () => `<h1>Einkauf</h1><div class="unterreiter" role="group" aria-label="Einkauf">${Object.entries(SEITEN).map(([k, [t]]) => `<button data-a="ansicht" data-id="${k}" aria-pressed="${k === ansicht}">${t}</button>`).join('')}</div>${SEITEN[ansicht][1]()}`;
 
 /* ---------- Aktionen ---------- */
@@ -315,7 +309,7 @@ aktion('laden-auf', el => {
       <div class="gruppe" role="group"><span class="legende">Was gibt es da?</span>${haeken('sortiment[]', Object.entries(KATEGORIEN).filter(([k]) => k !== 'sonstiges'), x?.sortiment || ['lebensmittel'])}</div>`,
     speichern: (w, weg) => {
       if (weg) { sp.loesche('laden', x.id); hinweis(`${x.name} gelöscht`, () => sp.setze('laden', x)); return; }
-      sp.setze('laden', { prospekt: '', ...x, name: w.name, orte: w['orte[]'] || [], sortiment: w['sortiment[]'] || [], haupt: x?.haupt ?? true }, x?.id);
+      sp.setze('laden', { ...x, name: w.name, orte: w['orte[]'] || [], sortiment: w['sortiment[]'] || [], haupt: x?.haupt ?? true }, x?.id);
     } });
 });
 aktion('ort-auf', el => {

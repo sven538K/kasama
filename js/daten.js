@@ -18,20 +18,20 @@ export const ORTE = [
   { id: 'ort-sebaldsbrueck', name: 'Sebaldsbrück', reihe: 5 },
   { id: 'ort-hemelingen', name: 'Hemelingen', reihe: 6 },
 ];
-const L = (id, name, orte, sortiment, haupt = false, prospekt = '') =>
-  ({ id: 'laden-' + id, name, orte: orte.map(o => 'ort-' + o), sortiment, haupt, prospekt });
+const L = (id, name, orte, sortiment, haupt = false) =>
+  ({ id: 'laden-' + id, name, orte: orte.map(o => 'ort-' + o), sortiment, haupt });
 export const LAEDEN = [
-  L('lidl', 'Lidl', ['heerstrasse'], markt, true, 'https://www.lidl.de/c/online-prospekte/s10005610'),
-  L('aldi', 'Aldi', ['heerstrasse', 'weserpark'], markt, true, 'https://www.aldi-nord.de/angebote.html'),
-  L('rewe', 'Rewe', ['schweizer'], markt, true, 'https://www.rewe.de/angebote/nationale-angebote/'),
-  L('netto', 'Netto', ['schweizer'], markt, true, 'https://www.netto-online.de/'),
-  L('goasia', 'Go Asia', ['zentrum'], ['asia'], true, 'https://www.goasia.net/'),
-  L('dm', 'dm', ['weserpark'], drogerie, true, 'https://www.dm.de/'),
-  L('rossmann', 'Rossmann', ['weserpark'], drogerie, true, 'https://www.rossmann.de/de/angebote'),
-  L('edeka', 'Edeka Center', ['weserpark'], markt, true, 'https://www.edeka.de/'),
+  L('lidl', 'Lidl', ['heerstrasse'], markt, true),
+  L('aldi', 'Aldi', ['heerstrasse', 'weserpark'], markt, true),
+  L('rewe', 'Rewe', ['schweizer'], markt, true),
+  L('netto', 'Netto', ['schweizer'], markt, true),
+  L('goasia', 'Go Asia', ['zentrum'], ['asia'], true),
+  L('dm', 'dm', ['weserpark'], drogerie, true),
+  L('rossmann', 'Rossmann', ['weserpark'], drogerie, true),
+  L('edeka', 'Edeka Center', ['weserpark'], markt, true),
   L('mueller', 'Müller', ['weserpark'], drogerie),
-  L('kaufland', 'Kaufland', ['sebaldsbrueck'], markt, false, 'https://www.kaufland.de/'),
-  L('penny', 'Penny', ['hemelingen'], markt, false, 'https://www.penny.de/angebote'),
+  L('kaufland', 'Kaufland', ['sebaldsbrueck'], markt, false),
+  L('penny', 'Penny', ['hemelingen'], markt, false),
   L('hornbach', 'Hornbach', ['weserpark'], ['baumarkt']),
   L('mediamarkt', 'MediaMarkt', ['weserpark'], ['technik']),
   L('decathlon', 'Decathlon', ['weserpark'], ['sport']),
