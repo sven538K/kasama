@@ -11,7 +11,7 @@ import { updatesStarten } from './update.js';
 import { packenStarten } from './packen.js';
 
 const TABS = {
-  heute: ['Heute', kal.start], einkauf: ['Einkauf', einkauf.einkauf], termine: ['Termine', kal.termine],
+  heute: ['Woche', kal.start], einkauf: ['Einkauf', einkauf.einkauf], termine: ['Termine', kal.termine],
   kind: [null, kal.kind], aufgaben: ['Aufgaben', kal.aufgaben], planen: ['Planen', kal.planen],
 };
 const blatt = document.getElementById('blatt'), register = document.getElementById('register');

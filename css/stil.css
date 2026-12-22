@@ -106,7 +106,7 @@ mark, .marker { background: var(--angebot); color: var(--tinte); font-weight: 65
 .chips > .planzettel { margin: 0; } input::-webkit-date-and-time-value { text-align: left; }
 li > .planzettel { display: flex; gap: 12px; width: 100%; text-align: left; } .planzeit { font-variant-numeric: tabular-nums; } .planzettel .was small { white-space: pre-line; font-weight: 450; color: var(--tinte); }
 textarea { height: auto !important; min-height: 104px; padding: 11px 13px !important; line-height: 1.4; resize: none; field-sizing: content; } input:disabled { opacity: .45; }
-.vorschau { margin-bottom: 12px; }
+
 
 /* Eingabeblatt */
 .zettel { --R: 24px; --d: 20px; width: min(620px, 100%); max-width: none; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: var(--R) var(--R) 0 0; background: var(--papier); color: var(--tinte); overflow: hidden; }
