@@ -159,8 +159,8 @@ function artikelZettel(p, a = null) {
   });
 }
 
-// Nur Neues meldet sich, spätere Änderungen nicht. Mehrere gleiche Meldungen fasst scripts/senden.mjs zu einer zusammen.
-const meldeNeu = (id, dringend = false) => melde({ titel: `${name(ich())} hat etwas der Einkaufsliste hinzugefügt`, text: '', dringend, tag: id, gruppe: 'einkauf', tab: 'einkauf' });
+// Kurze Überschrift, denn iOS zeigt davon nur eine Zeile. Nur Neues meldet sich, spätere Änderungen nicht. Mehrere gleiche Meldungen fasst scripts/senden.mjs zu einer zusammen.
+const meldeNeu = (id, dringend = false) => melde({ titel: 'Einkaufsliste', text: `${name(ich())} hat etwas hinzugefügt`, dringend, tag: id, gruppe: 'einkauf', tab: 'einkauf' });
 
 /* ---------- Schnell hinzufügen: ein Tipp, fertig ---------- */
 // Laden und Marke kommen vom letzten Mal, die Menge nur bei Vorräten mit üblicher Menge. Genaueres trägt man bei Bedarf in der Liste nach.

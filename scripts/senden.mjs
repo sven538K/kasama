@@ -18,7 +18,7 @@ export function pakete(vorher, jetzt) {
     const m = fuerAndere.filter(x => x.von === von), dringend = neu.some(x => !x.an && x.von === von && x.dringend === true);
     raus.push({ von, nachricht: m.length === 1
       ? { titel: kurz(m[0].titel, 100), text: kurz(m[0].text, 300), tag: kurz(m[0].gruppe ?? m[0].tag, 120), tab: kurz(m[0].tab, 20), dringend }
-      : { titel: dringend ? `Heute noch und mehr: ${m.length} Einträge` : `${m.length} neue Einträge`, text: kurz([...m].sort((a, b) => !!b.dringend - !!a.dringend).map(x => x.titel).join('\n'), 600), tag: kurz(m[0].id, 120), tab: kurz(m[0].tab, 20), dringend } });
+      : { titel: dringend ? `Heute noch und mehr: ${m.length} Einträge` : `${m.length} neue Einträge`, text: kurz([...m].sort((a, b) => !!b.dringend - !!a.dringend).map(x => x.gruppe ? `${x.titel}: ${x.text}` : x.titel).join('\n'), 600), tag: kurz(m[0].id, 120), tab: kurz(m[0].tab, 20), dringend } });
   }
   return raus;
 }
