@@ -2,7 +2,7 @@ import * as sp from './speicher.js';
 import * as ab from './abgleich.js';
 import { esc, familie, ich, name, wahl, icon, aktion, zettel, zettelZu, hinweis } from './ui.js';
 
-const namenFelder = f => [['a', 'Dein Name'], ['b', 'Partnerin oder Partner'], ['k', 'Euer Kind']].map(([k, t]) => `<label class="feld"><span>${t}</span><input name="${k}" required maxlength="20" autocomplete="off" value="${esc(f[k])}"></label>`).join('');
+const namenFelder = (f, welche = 'abk') => [['a', 'Dein Name'], ['b', 'Partnerin oder Partner'], ['k', 'Euer Kind']].filter(([k]) => welche.includes(k)).map(([k, t]) => `<label class="feld"><span>${t}</span><input name="${k}" required maxlength="20" autocomplete="off" value="${esc(f[k])}"></label>`).join('');
 const schluesselFeld = '<label class="feld"><span>Schlüssel</span><input name="schluessel" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>';
 let mitSchluessel = false;
 
@@ -26,7 +26,7 @@ export const formulare = {
 aktion('einstellungen', async () => {
   const an = ab.zustand.verbunden && await ab.pushAn().catch(() => false), z = ab.zustand;
   zettel({ titel: 'Einstellungen',
-    inhalt: `${namenFelder(familie())}<div class="gruppe" role="group"><span class="legende">Dieses Handy gehört</span>${wahl('ich', [['a', name('a'), 'wer-a'], ['b', name('b'), 'wer-b']], ich())}</div>
+    inhalt: `<div class="zwei">${namenFelder(familie(), 'ab')}</div>${namenFelder(familie(), 'k')}<div class="gruppe" role="group"><span class="legende">Dieses Handy gehört</span>${wahl('ich', [['a', name('a'), 'wer-a'], ['b', name('b'), 'wer-b']], ich())}</div>
       <section><h3>Gemeinsame Liste</h3>${z.fehler ? `<p class="fehler">${esc(z.fehler)}</p>` : `<p>${z.verbunden ? 'Verbunden.' : 'Einträge bleiben nur auf diesem Handy.'}${z.verbunden && sp.offen.size ? ` ${sp.offen.size} Einträge warten auf Netz.` : ''}</p>`}
       <div class="paar">${z.verbunden ? `<button type="button" class="knopf" data-a="push">${an ? 'Mitteilungen ausschalten' : 'Mitteilungen einschalten'}</button><button type="button" class="knopf still" data-a="schluessel-kopieren">Schlüssel kopieren</button>${z.abgelehnt ? '<button type="button" class="knopf" data-a="verbinden">Neuen Schlüssel eintragen</button>' : ''}<button type="button" class="knopf still" data-a="trennen">Trennen</button>` : '<button type="button" class="knopf" data-a="verbinden">Handys verbinden</button>'}</div></section>
       <section><h3>Sicherung</h3><p>Fotos sind in der Datei nicht enthalten.</p><div class="paar"><button type="button" class="knopf" data-a="sichern">Als Datei speichern</button><label class="knopf still">Datei einlesen<input type="file" accept="application/json,.json" class="nur-lesen" id="einlesen"></label></div></section>

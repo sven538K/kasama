@@ -150,10 +150,9 @@ function artikelZettel(p, a = null) {
     titel: p.name || 'Aufschreiben', knopf: a ? 'Speichern' : 'Auf die Liste', loeschen: Boolean(a),
     inhalt: `<div class="gruppe" role="group"><span class="legende">Wo?</span>${ladenWahl({ ...p, laden: a ? a.laden : p.laden })}</div><p class="tipp" id="tourtipp"></p>
       <div class="gruppe" role="group"><span class="legende">Bis wann?</span>${wahl('wann', tage, eigen ? 'datum' : wann)}<input type="date" name="datum" aria-label="Datum" value="${eigen ? wann : ''}" min="${h}"></div>
-      <label class="feld"><span>Marke</span><input name="marke" list="marken" maxlength="40" autocomplete="off" placeholder="Egal" value="${esc(a?.marke ?? p.marke ?? '')}"><datalist id="marken">${(p.marken || []).map(m => `<option value="${esc(m)}">`).join('')}</datalist></label>
-      <div class="zwei"><label class="feld"><span>Menge</span><input name="menge" maxlength="40" placeholder="z. B. 2 kg" value="${esc(a?.menge ?? p.menge ?? '')}"></label>
-      <label class="feld"><span>Sorte</span><select name="kat">${Object.entries(KATEGORIEN).map(([k, t]) => `<option value="${k}" ${k === p.kat ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
-      <label class="schalter"><input type="checkbox" name="wichtig" value="1" ${a?.wichtig ? 'checked' : ''}><span>Wichtig, nach oben damit</span></label>`,
+      <div class="zwei"><label class="feld"><span>Marke</span><input name="marke" list="marken" maxlength="40" autocomplete="off" placeholder="Egal" value="${esc(a?.marke ?? p.marke ?? '')}"><datalist id="marken">${(p.marken || []).map(m => `<option value="${esc(m)}">`).join('')}</datalist></label>
+      <label class="feld"><span>Menge</span><input name="menge" maxlength="40" placeholder="z. B. 2 kg" value="${esc(a?.menge ?? p.menge ?? '')}"></label></div>
+      <div class="zwei"><label class="feld"><span>Sorte</span><select name="kat">${Object.entries(KATEGORIEN).map(([k, t]) => `<option value="${k}" ${k === p.kat ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label class="schalter"><input type="checkbox" name="wichtig" value="1" ${a?.wichtig ? 'checked' : ''}><span>Wichtig</span></label></div>`,
     geaendert: f => {
       f.elements.datum.hidden = f.elements.wann.value !== 'datum'; f.elements.datum.required = !f.elements.datum.hidden;
       f.querySelector('#tourtipp').innerHTML = tourHinweis({ ...p, kat: f.elements.kat.value }, f.elements.laden.value);

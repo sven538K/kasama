@@ -20,7 +20,7 @@
 
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
-html, body { height: 100%; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 body { background: var(--tisch); color: var(--tinte); font: 400 1rem/1.45 var(--text); overflow: hidden; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
 button, input, select { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; touch-action: manipulation; }
@@ -32,7 +32,7 @@ ul { list-style: none; padding: 0; }
 
 /* Hefter: links die Reiter, rechts das Papier */
 .hefter { height: 100dvh; display: grid; grid-template-columns: 40px minmax(0, 1fr); max-width: 880px; margin: auto; padding-top: env(safe-area-inset-top); }
-.blatt { grid-column: 2; grid-row: 1; position: relative; overflow-y: auto; overscroll-behavior: contain; background: var(--korn), var(--papier); padding: 26px 18px calc(56px + env(safe-area-inset-bottom)) 20px; }
+.blatt { grid-column: 2; grid-row: 1; position: relative; overflow-y: auto; overscroll-behavior: contain; background: var(--korn), var(--papier); padding: 26px 18px max(20px, env(safe-area-inset-bottom)) 20px; }
 .register { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 4px; padding: 14px 0 calc(14px + env(safe-area-inset-bottom)); }
 .reiter { position: relative; flex: 1 1 0; max-height: 128px; min-height: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--r) 60%, var(--tisch)); text-decoration: none; color: var(--tinte); border-radius: 10px 0 0 10px; margin-left: 8px; }
 .reiter span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: .86rem; line-height: 1; font-weight: 550; max-height: 100%; overflow: hidden; }
@@ -105,11 +105,11 @@ mark, .marker { background: var(--angebot); color: var(--tinte); font-weight: 65
 .zettel { --R: 24px; --d: 20px; width: min(620px, 100%); max-width: none; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: var(--R) var(--R) 0 0; background: var(--papier); color: var(--tinte); overflow: hidden; }
 .zettel[open] { animation: hoch .2s ease-out; } .zettel::backdrop { background: #1b183066; } @keyframes hoch { from { transform: translateY(32px); opacity: .3; } }
 .zettel form { display: flex; flex-direction: column; max-height: 92dvh; container-type: inline-size; } .zettel header { display: flex; justify-content: space-between; align-items: center; padding: 14px 10px 4px var(--d); } .zettel h2 { font-size: 1.35rem; }
-.zettel footer { display: flex; gap: 10px; padding: 10px var(--d) calc(var(--d) + env(safe-area-inset-bottom)); } .zettel footer .stark { flex: 1; min-height: 50px; } .zettel footer:empty { padding: 6px; }
+.zettel footer { display: flex; gap: 10px; padding: 10px var(--d) max(var(--d), env(safe-area-inset-bottom)); } .zettel footer .stark { flex: 1; min-height: 50px; } .zettel footer:empty { padding: 6px; }
 /* Schmal: Beschriftung über dem Feld, näher am eigenen Feld als am nächsten */
-.zettel-inhalt { padding: 12px var(--d); overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; } .zettel section > h3 { margin: 0 0 4px; }
+.zettel-inhalt { padding: 12px var(--d); overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(12px, 1.7dvh, 22px); } .zwei > .schalter { align-self: end; min-height: 48px; } .zettel section > h3 { margin: 0 0 4px; }
 .feld { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; } .gruppe { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; } .legende, .feld > span { font-weight: 600; font-size: .92rem; }
-.zwei { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.zwei { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: end; }
 input:not([type=radio], [type=checkbox], [type=search], [type=file]), select { width: 100%; min-width: 0; height: 48px; border: 1px solid var(--rand); border-radius: var(--innen, 12px); background: #fff; padding: 0 13px; appearance: none; }
 select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23625F78' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") right 10px center / 20px no-repeat #fff; padding-right: 34px; }
 .wahl { display: flex; flex-wrap: wrap; gap: 7px; } .wahl:not(.alle) .mehr { display: none; } .wahl label { position: relative; cursor: pointer; } .wahl input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
@@ -125,7 +125,7 @@ select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 }
 .fehler { color: var(--rot); font-weight: 600; } .zettel form > .fehler { padding: 0 var(--d) 6px; } .kaeufe li { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--linie); }
 .hinweis { position: fixed; z-index: 5; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translate(-50%, 90px); visibility: hidden; display: flex; gap: 14px; align-items: center; width: max-content; max-width: calc(100% - 32px); background: var(--tinte); color: var(--papier); padding: 12px 18px; border-radius: 14px; transition: transform .2s, visibility .2s; } .hinweis.da { transform: translate(-50%, 0); visibility: visible; } .hinweis button { color: var(--angebot); font-weight: 650; min-height: 32px; }
-.willkommen { max-width: 400px; margin: 8vh auto; } .willkommen h1 { font-size: 2.5rem; } .willkommen > p { color: var(--blei); } .willkommen form { display: grid; gap: 22px; margin-top: 28px; }
+.willkommen { max-width: 400px; margin: 6dvh auto 0; } .willkommen h1 { font-size: 2.5rem; } .willkommen > p { color: var(--blei); } .willkommen form { display: grid; gap: 22px; margin-top: 28px; }
 
 /* Fotos */
 .fotos { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .fotos button { width: 80px; height: 80px; border-radius: 12px; background: var(--linie); box-shadow: 0 0 0 1px var(--linie); overflow: hidden; } .fotos img { width: 100%; height: 100%; object-fit: cover; display: block; } .fotos .fehlt { opacity: .5; }
