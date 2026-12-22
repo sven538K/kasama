@@ -184,22 +184,44 @@ function ordneEin(p, g) {
   const kat = katVon(p, g); sp.aendere('produkt', p.id, { regal: g, kat });
   offeneArtikel().filter(a => a.produkt === p.id).forEach(a => sp.aendere('artikel', a.id, { kat }));
 }
+/* Kleines Fenster über der Auswahl. fertig(null) nach dem Speichern, fertig({ p, drauf }) nach dem Löschen. */
+function bearbeiteProdukt(p, fertig) {
+  const f = document.createElement('dialog'); f.className = 'artikelfenster'; f.setAttribute('aria-label', `${p.name} bearbeiten`);
+  f.innerHTML = `<label class="feld"><span>Name</span><input name="name" maxlength="60" autocomplete="off" value="${esc(p.name)}"></label><label class="feld"><span>Gehört zu</span><select name="gruppe">${gruppenWahl(regal(p))}</select></label>
+    <p class="fehler" role="alert" hidden></p><div class="paar"><button type="button" class="knopf still loesch" data-t="weg">Löschen</button><button type="button" class="knopf stark" data-t="ok">Speichern</button></div>`;
+  const feld = f.querySelector('input'), drauf = () => offeneArtikel().filter(a => a.produkt === p.id); let unten = false;
+  const sichern = () => {
+    const n = feld.value.trim(), g = f.querySelector('select').value, doppelt = sp.alle('produkt').some(x => x.id !== p.id && l.slug(x.name) === l.slug(n));
+    if (!n || doppelt) { const x = f.querySelector('.fehler'); x.textContent = n ? `${n} gibt es schon.` : 'Wie heißt der Artikel?'; x.hidden = false; return; }
+    if (n !== p.name) { sp.aendere('produkt', p.id, { name: n }); drauf().forEach(a => sp.aendere('artikel', a.id, { name: n })); }
+    if (g !== regal(p)) ordneEin(p, g);
+    f.close(); fertig(null);
+  };
+  f.addEventListener('pointerdown', e => { unten = e.target === f; });
+  f.addEventListener('click', e => {
+    const t = e.target.closest('[data-t]')?.dataset.t;
+    if (t === 'ok') sichern();
+    else if (t === 'weg') { const von = drauf(); von.forEach(a => { sp.loesche('artikel', a.id); vergiss(a.id); }); const alt = sp.loesche('produkt', p.id); f.close(); if (alt) fertig({ p: alt, drauf: von }); }
+    else if (e.target === f && unten) f.close();
+  });
+  f.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === feld) { e.preventDefault(); sichern(); } });
+  f.addEventListener('close', () => f.remove());
+  document.body.append(f); f.showModal(); f.querySelector('select').blur(); f.tabIndex = -1; f.focus();
+}
 aktion('auswahl', () => {
-  let suche = '', neu = new Set(), frisch = null, ordnen = false; const filter = new Set();
-  // Löschen: Antippen löscht den Artikel sofort, er bleibt aber durchgestrichen stehen, bis man fertig ist. Nochmal tippen holt ihn zurück.
-  let loescht = false; const geloescht = new Map();
-  const produkte = () => loescht ? [...sp.alle('produkt').filter(p => !geloescht.has(p.id)), ...[...geloescht.values()].map(x => x.p)] : sp.alle('produkt');
+  let suche = '', neu = new Set(), frisch = null, ordnen = false, weg = null /* zuletzt gelöscht, für Rückgängig */; const filter = new Set();
   const entfernt = new Map(); // Versehentlich abgewählt? Nochmal tippen holt den Eintrag samt Angaben zurück.
-  const chip = (p, drauf) => `<button type="button" class="chip" data-p="${esc(p.id)}" aria-pressed="${loescht ? geloescht.has(p.id) : drauf.has(p.id)}">${esc(p.name)}</button>`;
-  const treffer = q => produkte().filter(p => l.slug(p.name).includes(q) || p.marken?.some(m => l.slug(m).includes(q)))
+  const chip = (p, drauf) => `<button type="button" class="chip" data-p="${esc(p.id)}" aria-pressed="${drauf.has(p.id)}">${esc(p.name)}</button>`;
+  const treffer = q => sp.alle('produkt').filter(p => l.slug(p.name).includes(q) || p.marken?.some(m => l.slug(m).includes(q)))
     .sort((a, b) => l.slug(b.name).startsWith(q) - l.slug(a.name).startsWith(q)).slice(0, 24);
   const inhalt = () => {
-    const alle = sortiertNachRegal(produkte()), drauf = new Set(offeneArtikel().map(a => a.produkt)), q = l.slug(suche);
+    const alle = sortiertNachRegal(sp.alle('produkt')), drauf = new Set(offeneArtikel().map(a => a.produkt)), q = l.slug(suche);
     const chips = ps => `<div class="chips">${ps.map(p => chip(p, drauf)).join('')}</div>`;
-    if (suche.trim()) return `<div class="chips">${treffer(q).map(p => chip(p, drauf)).join('')}${loescht || alle.some(p => l.slug(p.name) === q) ? '' : `<button type="button" class="chip neu" data-neu>${esc(suche.trim())} neu anlegen</button>`}</div>`;
+    if (suche.trim()) return `<div class="chips">${treffer(q).map(p => chip(p, drauf)).join('')}${alle.some(p => l.slug(p.name) === q) ? '' : `<button type="button" class="chip neu" data-neu>${esc(suche.trim())} neu anlegen</button>`}</div>`;
     const zeile = p => `<label class="einordnen"><b>${esc(p.name)}</b><select data-g="${esc(p.id)}" aria-label="${esc(p.name)} gehört zu">${gruppenWahl(regal(p)).replace('>Eigene<', '>Wozu gehört das?<')}</select></label>`;
-    const f = !loescht && frisch && sp.hol('produkt', frisch);
-    return (loescht ? '<p class="tipp">Tipp an, was ihr nicht mehr braucht. Es geht auch von der Einkaufsliste. Nochmal tippen holt es zurück.</p>' : f ? zeile(f) : '') + faecher(alle).filter(([k]) => !filter.size || filter.has(k)).map(([k, t, ps]) => k === 'eigene' && !loescht
+    const f = frisch && sp.hol('produkt', frisch);
+    return (weg ? `<p class="wegzeile"><span>${esc(weg.p.name)} gelöscht</span><button type="button" class="textknopf" data-holen>Rückgängig</button></p>` : sp.geraet.get('halten-bekannt') ? '' : '<p class="tipp">Gedrückt halten, um einen Artikel zu bearbeiten oder zu löschen.</p>')
+      + (f ? zeile(f) : '') + faecher(alle).filter(([k]) => !filter.size || filter.has(k)).map(([k, t, ps]) => k === 'eigene'
       ? `<section><div class="eigenkopf"><h3>${t}</h3><button type="button" class="textknopf" data-ordnen>${ordnen ? 'Fertig sortiert' : 'Einsortieren'}</button></div>${ordnen ? ps.map(zeile).join('') : chips(ps)}</section>`
       : `<section><h3>${t}</h3>${chips(ps)}</section>`).join('');
   };
@@ -214,14 +236,6 @@ aktion('auswahl', () => {
     inhalt: `<div class="auswahl"><div class="suchzeile"><input type="search" id="suche" enterkeyhint="done" autocomplete="off" placeholder="Suchen oder neu aufschreiben" aria-label="Suchen oder neu aufschreiben" maxlength="60"><button type="button" class="filterknopf" aria-label="Filter" aria-expanded="false" aria-controls="filter">${icon('filter')}<b hidden></b></button>
       <div class="filter" id="filter" role="group" aria-label="Nur zeigen" hidden><div id="kreuze">${kreuze()}</div><button type="button" class="knopf still" data-alles disabled>Alles zeigen</button></div></div><div id="regale">${inhalt()}</div></div>` });
   const d = document.getElementById('zettel'), feld = d.querySelector('#suche'), regale = d.querySelector('#regale'), fertig = d.querySelector('button[value=ok]');
-  fertig.insertAdjacentHTML('beforebegin', '<button type="button" class="knopf still" data-weg>Löschen</button>');
-  const wegKnopf = d.querySelector('[data-weg]');
-  wegKnopf.addEventListener('click', () => {
-    loescht = !loescht; geloescht.clear(); klappe(false);
-    d.querySelector('.auswahl').classList.toggle('loescht', loescht); d.querySelector('#zettel-titel').textContent = loescht ? 'Was soll weg?' : 'Was braucht ihr?';
-    feld.placeholder = loescht ? 'Suchen' : 'Suchen oder neu aufschreiben'; feld.setAttribute('aria-label', feld.placeholder);
-    wegKnopf.textContent = loescht ? 'Zurück' : 'Löschen'; neuZeigen();
-  });
   const auf = d.querySelector('.filterknopf'), liste = d.querySelector('#filter'), zahl = auf.querySelector('b');
   const klappe = an => { liste.hidden = !an; auf.setAttribute('aria-expanded', an); };
   auf.addEventListener('click', () => klappe(liste.hidden));
@@ -236,7 +250,6 @@ aktion('auswahl', () => {
     leeren(); d.querySelector('.zettel-inhalt').scrollTop = 0;
   };
   const zeig = () => {
-    if (loescht) { regale.querySelectorAll('[data-p]').forEach(k => k.setAttribute('aria-pressed', geloescht.has(k.dataset.p))); return; }
     const drauf = new Set(offeneArtikel().map(a => a.produkt));
     regale.querySelectorAll('[data-p]').forEach(k => k.setAttribute('aria-pressed', drauf.has(k.dataset.p)));
     const n = [...neu].filter(id => drauf.has(id)).length; fertig.textContent = n ? `Fertig, ${n} neu` : 'Fertig';
@@ -258,7 +271,7 @@ aktion('auswahl', () => {
     const oben = d.querySelector('.zettel-inhalt').scrollTop; neuZeigen(); d.querySelector('.zettel-inhalt').scrollTop = oben;
   });
   const anlegen = () => {
-    const n = suche.trim(), q = l.slug(n); if (!n || loescht) return;
+    const n = suche.trim(), q = l.slug(n); if (!n) return;
     const ts = treffer(q), da = ts.find(p => l.slug(p.name) === q) || (ts.length === 1 ? ts[0] : null);
     let p = da;
     if (!p) {
@@ -272,16 +285,26 @@ aktion('auswahl', () => {
   };
   feld.addEventListener('input', () => { suche = feld.value; regale.innerHTML = inhalt(); d.querySelector('.zettel-inhalt').scrollTop = 0; });
   feld.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); anlegen(); } });
+  // Gedrückt halten (oder Rechtsklick) öffnet das Bearbeiten. Das Loslassen danach zählt nicht als Tippen.
+  let uhr, x0, y0, gehalten = false;
+  const halt = pid => {
+    clearTimeout(uhr); const p = sp.hol('produkt', pid); if (!p || document.querySelector('.artikelfenster')) return;
+    gehalten = true; sp.geraet.set('halten-bekannt', true);
+    bearbeiteProdukt(p, geloescht => { weg = geloescht; if (frisch === pid) frisch = null; const oben = d.querySelector('.zettel-inhalt').scrollTop; neuZeigen(); d.querySelector('.zettel-inhalt').scrollTop = geloescht ? 0 : oben; });
+  };
+  regale.addEventListener('pointerdown', e => {
+    gehalten = false; clearTimeout(uhr); const c = e.target.closest('[data-p]'); if (!c || e.button) return;
+    x0 = e.clientX; y0 = e.clientY; uhr = setTimeout(halt, 450, c.dataset.p);
+  });
+  regale.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 10) clearTimeout(uhr); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) regale.addEventListener(t, () => clearTimeout(uhr));
+  regale.addEventListener('contextmenu', e => { const c = e.target.closest('[data-p]'); if (c) { e.preventDefault(); halt(c.dataset.p); } });
   regale.addEventListener('click', e => {
+    if (gehalten && e.detail) { gehalten = false; return; }
+    if (e.target.closest('[data-holen]')) { sp.setze('produkt', weg.p, weg.p.id); weg.drauf.forEach(a => sp.setze('artikel', a)); weg = null; neuZeigen(); return; }
     if (e.target.closest('[data-neu]')) { anlegen(); return; }
     if (e.target.closest('[data-ordnen]')) { ordnen = !ordnen; frisch = null; regale.innerHTML = inhalt(); return; }
-    const pid = e.target.closest('[data-p]')?.dataset.p;
-    if (loescht && pid) {
-      if (geloescht.has(pid)) { const { p, drauf } = geloescht.get(pid); sp.setze('produkt', p, pid); drauf.forEach(a => sp.setze('artikel', a)); geloescht.delete(pid); }
-      else { const drauf = offeneArtikel().filter(a => a.produkt === pid), p = sp.loesche('produkt', pid); if (p) { drauf.forEach(a => { sp.loesche('artikel', a.id); vergiss(a.id); }); geloescht.set(pid, { p, drauf }); } }
-      zeig(); return;
-    }
-    const p = sp.hol('produkt', pid); if (!p) return;
+    const p = sp.hol('produkt', e.target.closest('[data-p]')?.dataset.p); if (!p) return;
     const drauf = offeneArtikel().filter(a => a.produkt === p.id);
     if (drauf.length) drauf.forEach(a => { if (!neu.has(p.id)) entfernt.set(p.id, a); sp.loesche('artikel', a.id); vergiss(a.id); }); else dazu(p);
     if (suche) leeren();
