@@ -13,7 +13,7 @@ Im Code stehen keine Namen und keine Einträge. Die liegen nur auf euren Handys 
 2. **Token name:** `Kasama`. **Expiration:** 1 Jahr.
 3. **Repository access:** "Only select repositories", dann nur `kasama-daten` auswählen.
 4. **Permissions > Repositories > Add permissions:** `Contents`, dann auf **Read and write** stellen. Mehr nicht.
-5. **Generate token** und den Schlüssel (`github_pat_…`) kopieren. GitHub zeigt ihn nur einmal.
+5. **Generate token** und den Schlüssel kopieren. GitHub zeigt ihn nur einmal.
 
 ## 2. Erstes iPhone
 1. In **Safari** https://sven538k.github.io/kasama/ öffnen, Teilen > **Zum Home-Bildschirm**, danach nur noch von dort starten.
