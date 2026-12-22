@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Kasama</title>
+<meta name="description" content="Das gemeinsame Heft für Einkauf, Termine und alles dazwischen.">
+<meta name="theme-color" content="#F2F0FA">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-title" content="Kasama">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/stil.css">
+</head>
+<body data-tab="heute">
+<div class="hefter">
+  <main class="blatt" id="blatt" tabindex="-1"></main>
+  <nav class="register" id="register" aria-label="Bereiche"></nav>
+</div>
+<dialog id="zettel" class="zettel" aria-labelledby="zettel-titel"></dialog>
+<dialog id="bild" class="bild" aria-label="Foto"></dialog>
+<div id="hinweis" class="hinweis" role="status" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
