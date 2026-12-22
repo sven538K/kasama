@@ -21,12 +21,14 @@ const kommend = (filter = () => true) => { const h = heute(); return eintraege()
   return d ? [{ ...t, ...d, zeit: d.tag === d.erster ? t.zeit : '', einmal: true }] : [];
 }).sort(nachZeit); };
 
+// Ohne Angabe: Was noch aus dem früheren Tab "Termine" stammt (kennt kein "bis"), ist ein Termin, alles andere Freizeit.
+const sorteVon = (t, quelle) => t.sorte || (quelle === 'termin' && !('bis' in t) ? 'termin' : 'freizeit');
 const OFT = { woche: 'jede Woche', jahr: 'jedes Jahr' };
 const zeile = t => {
   const klein = [t.letzter > t.tag && `bis ${tagName(t.letzter)}, ${datumLang(t.letzter)}`, t.einmal && OFT[t.wiederholung], t.ort, t.mitbringen && `mitbringen: ${t.mitbringen}`, t.text].filter(Boolean);
   // Sind alle dabei, sagen die Punkte nichts aus.
   const wer = t.wer?.length < 3 ? t.wer : [];
-  return `<li class="karte ${t.kind ? 'von-kind' : ''}" data-wisch="${esc(t.id)}" data-wisch-art="${t.quelle}"><button class="termin" data-a="eintrag-auf" data-id="${esc(t.id)}" data-quelle="${t.quelle}">${t.zeit ? `<span class="zeit">${esc(t.zeit)}</span>` : ''}<span class="was"><b>${esc(t.titel)}</b>${klein.map(x => `<small>${esc(x)}</small>`).join('')}</span>${wer.map(punkt).join('')}</button>${fotoReihe(t.fotos)}</li>`;
+  return `<li class="karte ${t.kind ? 'von-kind' : `ist-${sorteVon(t, t.quelle)}`}" data-wisch="${esc(t.id)}" data-wisch-art="${t.quelle}"><button class="termin" data-a="eintrag-auf" data-id="${esc(t.id)}" data-quelle="${t.quelle}">${t.zeit ? `<span class="zeit">${esc(t.zeit)}</span>` : ''}<span class="was"><b>${esc(t.titel)}</b>${klein.map(x => `<small>${esc(x)}</small>`).join('')}</span>${wer.map(punkt).join('')}</button>${fotoReihe(t.fotos)}</li>`;
 };
 const nachTagen = liste => { const h = heute(); return [...Map.groupBy(liste, t => t.tag)].map(([tag, ts]) => `<section class="tag"><h2>${tag === h ? 'Heute' : tag === l.plusTage(h, 1) ? 'Morgen' : tagName(tag)} <small>${datumLang(tag)}${Math.abs(l.tageBis(h, tag)) > 180 ? ` ${tag.slice(0, 4)}` : ''}</small></h2><ul>${ts.map(zeile).join('')}</ul></section>`).join(''); };
 
@@ -63,7 +65,7 @@ function eintragZettel(t = {}, kindArt = null, quelle = 'termin') {
   const wer = t.wer || (istKind ? ['k'] : t.id ? [] : ['a', 'b', 'k']);
   zettel({
     titel: t.id ? (t.datum ? 'Plan' : 'Idee') : istKind ? `${KIND_ART[kindArt]}: ${name('k')}` : 'Was steht an?', loeschen: Boolean(t.id),
-    inhalt: `<label class="feld"><span>${t.id || istKind ? 'Was?' : 'Was habt ihr vor?'}</span><input name="titel" required maxlength="120" ${t.id ? '' : 'autofocus'} value="${esc(t.titel || '')}"></label>
+    inhalt: `${istKind ? '' : wahl('sorte', [['freizeit', 'Freizeit', 'ist-freizeit'], ['termin', 'Termin', 'ist-termin']], t.id ? sorteVon(t, quelle) : 'freizeit').replace('role="radiogroup"', 'role="radiogroup" aria-label="Termin oder Freizeit"').replace('class="wahl"', 'class="wahl sorte"')}<label class="feld"><span>${t.id || istKind ? 'Was?' : 'Was habt ihr vor?'}</span><input name="titel" required maxlength="120" ${t.id ? '' : 'autofocus'} value="${esc(t.titel || '')}"></label>
       <div class="zwei"><label class="feld"><span>${istKind ? 'Tag' : 'Tag, falls fest'}</span><input type="date" name="datum" ${istKind ? 'required' : ''} value="${esc(t.datum || (istKind ? heute() : ''))}"></label><label class="feld"><span>Bis, bei mehreren Tagen</span><input type="date" name="bis" value="${esc(t.bis || '')}"></label></div>
       <div class="zwei"><label class="feld"><span>Uhrzeit</span><input type="time" name="zeit" value="${esc(t.zeit || '')}"></label><label class="feld"><span>Ort</span><input name="ort" maxlength="80" value="${esc(t.ort || '')}"></label></div>
       <div class="gruppe" role="group"><span class="legende">Wer?</span><div class="wahl">${['a', 'b', 'k'].map(p => `<label class="wer-${p}"><input type="checkbox" name="wer[]" value="${p}" ${wer.includes(p) ? 'checked' : ''}><span>${esc(name(p))}</span></label>`).join('')}</div></div>
@@ -78,7 +80,7 @@ function eintragZettel(t = {}, kindArt = null, quelle = 'termin') {
       if (w.bis && l.tageBis(w.datum, w.bis) > 366) throw new Error('„Bis“ liegt mehr als ein Jahr später.');
       if (w.bis === w.datum) w.bis = '';
       const fotos = istKind ? await fotosAus(w, t.fotos) : t.fotos || [];
-      const id = sp.setze(quelle, { ...t, fotos, titel: w.titel, datum: w.datum || null, bis: w.bis || '', zeit: w.zeit || '', wer: w['wer[]'] || [], ort: w.ort, text: w.text ?? t.text ?? '', mitbringen: w.mitbringen ?? t.mitbringen ?? '', wiederholung: w.wiederholung || '', kind: istKind, art: t.art || kindArt || null, von: t.von || ich() });
+      const id = sp.setze(quelle, { ...t, fotos, titel: w.titel, datum: w.datum || null, bis: w.bis || '', zeit: w.zeit || '', wer: w['wer[]'] || [], ort: w.ort, text: w.text ?? t.text ?? '', mitbringen: w.mitbringen ?? t.mitbringen ?? '', wiederholung: w.wiederholung || '', kind: istKind, sorte: w.sorte || null, art: t.art || kindArt || null, von: t.von || ich() });
       hinweis(!w.datum ? 'Bei den Ideen abgelegt' : t.id ? 'Geändert' : 'Eingetragen');
       melde({ titel: t.id ? `Geändert: ${w.titel}` : istKind ? `Für ${name('k')}: ${w.titel}` : `${name(ich())}: ${w.titel}`, text: w.datum ? spanne(w) : 'Idee ohne festen Tag', dringend: w.datum === heute(), tag: id, tab: istKind ? 'kind' : 'planen' });
     } });

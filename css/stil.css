@@ -90,7 +90,7 @@ h3 { font: 600 .9rem/1.3 var(--text); color: var(--blei); margin: 12px 0 0; }
 .vorraete i { display: block; height: 8px; margin: 8px 0; border-radius: 4px; background: linear-gradient(var(--f), var(--f)) 0 / max(var(--b), 4%) 100% no-repeat, var(--linie); --f: #7FD3AA; } .vorraete i.knapp { --f: var(--akzent); }
 
 /* Termine und Planung */
-.karte { --karte: var(--sonne); background: color-mix(in srgb, var(--karte) 70%, var(--papier)); border-radius: 14px; margin-bottom: 8px; } .karte.von-kind { --karte: var(--rosa); }
+.karte { --karte: var(--sonne); background: color-mix(in srgb, var(--karte) 70%, var(--papier)); border-radius: 14px; margin-bottom: 8px; } .karte.von-kind { --karte: var(--rosa); } .karte.ist-termin { --karte: var(--himmel); } .sorte .ist-termin { --w: var(--himmel); } .sorte .ist-freizeit { --w: var(--sonne); }
 .termin { display: flex; gap: 12px; align-items: flex-start; width: 100%; min-height: 44px; padding: 10px 14px; } .termin .wer { margin-top: 0; box-shadow: 0 0 0 2px var(--papier); } .zeit { flex: none; font-variant-numeric: tabular-nums; } .was { flex: 1; min-width: 0; overflow-wrap: anywhere; } .was b { font-weight: 550; } .was small { display: block; white-space: pre-line; color: var(--blei); font-size: .88rem; }
 .karte .was small { color: var(--tinte); } .karte .fotos { margin: 0; padding: 2px 14px 14px; } .karte .fotos button { border-radius: 8px; }
 input::-webkit-date-and-time-value { text-align: left; } .vergangenes { margin-top: 28px; }
@@ -115,7 +115,7 @@ select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
 /* Breit: Beschriftung links, alle Zeilen teilen dieselbe Spalte */
 @container (width >= 30rem) {
   .zettel-inhalt { grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; row-gap: 28px; } .zettel-inhalt > * { grid-column: 2; }
-  .zettel-inhalt > :is(.feld, .gruppe, section, ul), .zettel-inhalt > .zwei > .feld { grid-column: 1 / -1; } .zettel-inhalt > .zwei { display: contents; }
+  .zettel-inhalt > :is(.feld, .gruppe, .sorte, section, ul), .zettel-inhalt > .zwei > .feld { grid-column: 1 / -1; } .zettel-inhalt > .zwei { display: contents; }
   .feld, .gruppe { grid-template-columns: subgrid; align-items: center; column-gap: 12px; } .feld > span, .legende { text-align: end; }
   .legende { align-self: start; padding-top: 11px; } .gruppe > :not(.legende) { grid-column: 2; } .fotofeld .knopf { justify-self: start; }
 }
