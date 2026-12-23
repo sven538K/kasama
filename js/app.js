@@ -46,6 +46,14 @@ function zeichne() {
 }
 const wechsle = () => { const neu = ausHash(); if (neu !== tab) { tab = neu; zeichne(); blatt.scrollTop = 0; blatt.focus({ preventScroll: true }); } };
 [einkauf, kal, einst].forEach(m => m.verbinde(zeichne));
+// Textgröße aus den iPhone-Einstellungen übernehmen (Standard dort: 17). Kleiner als normal geht nicht, sonst zoomt Safari in jedes Eingabefeld.
+function textgroesse() {
+  if (!CSS.supports('-webkit-touch-callout', 'none')) return;
+  const p = document.createElement('span'); p.style.font = '-apple-system-body'; p.style.position = 'absolute'; document.body.append(p);
+  const f = Math.min(2, Math.max(1, parseFloat(getComputedStyle(p).fontSize) / 17 || 1)); p.remove();
+  document.documentElement.style.fontSize = f === 1 ? '' : `${f * 100}%`; document.documentElement.classList.toggle('gross', f >= 1.3);
+}
+textgroesse(); document.addEventListener('visibilitychange', () => { if (!document.hidden) textgroesse(); });
 wischen(blatt, (id, art) => art ? kal.eintragWeg(art, id) : einkauf.artikelWeg(id));
 packenStarten();
 aktion('tab', el => { location.hash = el.dataset.id; });

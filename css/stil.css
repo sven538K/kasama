@@ -37,7 +37,9 @@ body { --tabs: 40px; } .neu-hier { --tabs: 0px; }
 .blatt { grid-column: 2; grid-row: 1; position: relative; z-index: 1; overflow-y: auto; overscroll-behavior: contain; background: var(--korn), var(--papier); box-shadow: -2px 0 7px #1b18302b; padding: 26px 18px max(20px, env(safe-area-inset-bottom)) 20px; }
 .register { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 4px; padding: 14px 0 calc(14px + env(safe-area-inset-bottom)); }
 .reiter { position: relative; flex: 1 1 0; max-height: 170px; min-height: 0; display: grid; place-items: center; background: var(--papier); text-decoration: none; color: var(--tinte); border-radius: 10px 0 0 10px; margin-left: 8px; box-shadow: -1px 1px 3px #1b183026, 0 2px 5px #1b183012; }
-.reiter span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: .86rem; line-height: 1; font-weight: 550; max-height: 100%; overflow: hidden; }
+/* Unsichtbare Tippfläche: 44px breit, bis zum Bildschirmrand und 4px in den leeren Seitenrand. */
+.reiter::before { content: ''; position: absolute; inset: -2px -4px -2px -8px; z-index: 5; }
+.reiter span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: min(.86rem, 17px); line-height: 1; font-weight: 550; max-height: 100%; overflow: hidden; }
 /* Die Lasche ist ein Stück vom selben Papier wie die Seite. Sie liegt über dem gewählten Reiter, reicht 2px in die Seite hinein, damit keine Naht bleibt, und gleitet beim Wechseln mit. */
 .lasche { grid-column: 1; grid-row: 1; position: relative; z-index: 2; align-self: start; height: var(--h, 0); margin: 0 -2px 0 2px; translate: 0 var(--y, 0); border-radius: 12px 0 0 12px; background: var(--korn) calc(var(--tabs) - 2px) calc(-1 * var(--y, 0px)), var(--papier); pointer-events: none; filter: drop-shadow(-2px 1px 2.5px #1b183033); clip-path: inset(-16px 0 -16px -10px); will-change: translate; }
 .lasche::before, .lasche::after { content: ''; position: absolute; right: 0; width: 12px; height: 10px; background: var(--korn) 10px var(--v), var(--papier); -webkit-mask: var(--m); mask: var(--m); }
@@ -47,15 +49,15 @@ body { --tabs: 40px; } .neu-hier { --tabs: 0px; }
 .reiter:not(.mini)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--r) 85%, var(--tisch)); box-shadow: inset 0 1px 0 #fff9; --m: linear-gradient(to right, #000 33%, transparent 67%) 0 0 / 300% 100%; -webkit-mask: var(--m); mask: var(--m); transition: opacity .6s ease-in-out, -webkit-mask-position .6s ease-in-out, mask-position .6s ease-in-out; }
 .reiter[aria-current]::after { z-index: 3; opacity: 0; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
 .reiter span, .reiter b { z-index: 4; } .reiter span { position: relative; transition: translate .3s; } .reiter[aria-current] span { font-weight: 750; translate: -3px; }
-.reiter b { position: absolute; top: 6px; left: 50%; translate: -50%; min-width: 18px; height: 18px; border-radius: 9px; background: var(--akzent); font-size: .72rem; line-height: 18px; text-align: center; }
+.reiter b { position: absolute; top: 6px; left: 50%; translate: -50%; min-width: 18px; height: 18px; border-radius: 9px; background: var(--akzent); font-size: min(.72rem, 13px); line-height: 18px; text-align: center; }
 .r-heute { --r: var(--sonne); } .r-einkauf { --r: var(--minze); } .r-kind { --r: var(--rosa); } .r-aufgaben { --r: var(--pfirsich); } .r-planen { --r: var(--flieder); }
 /* Einstellungen: kleiner Reiter ganz unten. Die Tippfläche reicht bis zum Bildschirmrand. */
-.reiter.mini { flex: 0 0 44px; margin-top: auto; padding: 0; background: color-mix(in srgb, var(--tinte) 7%, var(--tisch)); color: var(--blei); } .mini svg { width: 19px; height: 19px; } .mini::before { content: ''; position: absolute; inset: -2px 0 -8px -8px; } .mini:active { background: color-mix(in srgb, var(--tinte) 14%, var(--tisch)); }
+.reiter.mini { flex: 0 0 44px; margin-top: auto; padding: 0; background: color-mix(in srgb, var(--tinte) 7%, var(--tisch)); color: var(--blei); } .mini svg { width: 19px; height: 19px; } .mini::before { bottom: -8px; } .mini:active { background: color-mix(in srgb, var(--tinte) 14%, var(--tisch)); }
 .neu-hier .register { display: none; }
 /* Reiter auf der rechten Seite: alles gespiegelt, je Handy einstellbar. */
 .rechts .hefter { grid-template-columns: minmax(0, 1fr) var(--tabs); } .rechts .blatt { grid-column: 1; box-shadow: 2px 0 7px #1b18302b; } .rechts :is(.register, .lasche) { grid-column: 2; }
 .rechts .lasche { scale: -1 1; margin: 0 2px 0 -2px; }
-.rechts .reiter { border-radius: 0 10px 10px 0; margin-left: 0; margin-right: 8px; box-shadow: 1px 1px 3px #1b183026, 0 2px 5px #1b183012; } .rechts .reiter[aria-current] span { translate: 3px; } .rechts .mini::before { inset: -2px -8px -8px 0; }
+.rechts .reiter { border-radius: 0 10px 10px 0; margin-left: 0; margin-right: 8px; box-shadow: 1px 1px 3px #1b183026, 0 2px 5px #1b183012; } .rechts .reiter[aria-current] span { translate: 3px; } .rechts .reiter::before { left: -4px; right: -8px; }
 .rechts .reiter:not(.mini)::after { --m: linear-gradient(to left, #000 33%, transparent 67%) 100% 0 / 300% 100%; } .rechts .reiter[aria-current]:not(.mini)::after { -webkit-mask-position: 0 0; mask-position: 0 0; }
 .rechts :is(.hinweis, .update) { left: calc(50% - var(--tabs) / 2); }
 @media (max-width: 759px) { .rechts .blatt { padding-left: 18px; padding-right: 20px; } }
@@ -95,13 +97,14 @@ h3 { font: 600 .9rem/1.3 var(--text); color: var(--blei); margin: 12px 0 0; }
 /* Zeile und Löschen-Feld rutschen mit derselben Bewegung, sonst verdeckt das Feld auf dem iPhone kurz den Rand der Zeile. */
 .wischt > *, .wischt::after { transform: translateX(calc(-1 * var(--x, 0px))); transition: transform .18s ease-out, opacity .12s; } .wischt.zieht > *, .wischt.zieht::after { transition: opacity .12s; } .wischt:is(.zieht, .reif) > .wer { opacity: 0; }
 .wischt::after { content: 'Löschen'; position: absolute; inset: 0 auto 0 100%; width: 100%; display: grid; align-content: center; padding-left: 16px; background: color-mix(in srgb, var(--rot) 18%, var(--papier)); color: var(--rot); font-weight: 600; white-space: nowrap; } .wischt.reif::after { background: var(--rot); color: #fff; }
-.posten-text { flex: 1; min-width: 0; padding-top: 9px; } .posten-name { font-weight: 550; font-size: 1.04rem; overflow-wrap: anywhere; width: 100%; } .posten-name small { font-weight: 450; color: var(--blei); }
-.zaehler { flex: none; display: flex; align-items: center; } .zaehler button { width: 38px; height: 44px; display: grid; place-items: center; font: 500 1.35rem/1 var(--text); color: var(--primaer); border-radius: 12px; } .zaehler button:active { background: var(--tisch); } .zaehler button:disabled { color: var(--rand); cursor: default; } .zaehler span { min-width: 20px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Die ganze Zeile öffnet den Eintrag, nicht nur das Wort. */
+.posten-text { position: relative; align-self: stretch; flex: 1; min-width: 0; min-height: 44px; padding-top: 9px; } .posten-name::after { content: ''; position: absolute; inset: -6px 0; } .posten-name { font-weight: 550; font-size: 1.04rem; overflow-wrap: anywhere; width: 100%; } .posten-name small { font-weight: 450; color: var(--blei); }
+.zaehler { flex: none; display: flex; align-items: center; } .zaehler button { width: 44px; margin: 0 -3px; height: 44px; display: grid; place-items: center; font: 500 1.35rem/1 var(--text); color: var(--primaer); border-radius: 12px; } .zaehler button:active { background: var(--tisch); } .zaehler button:disabled { color: var(--rand); cursor: default; } .zaehler span { min-width: 20px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .klein { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: .88rem; color: var(--blei); padding: 2px 0 4px; } .eilig { color: var(--rot); font-weight: 650; }
 .haken { width: 44px; height: 44px; display: grid; place-items: center; flex: none; margin-left: -10px; }
 .haken svg { width: 24px; height: 24px; border: 1.5px solid var(--rand); border-radius: 50%; padding: 3px; fill: none; stroke: transparent; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; } .haken[aria-checked=true] svg { background: var(--primaer); border-color: var(--primaer); stroke: var(--auf-primaer); }
 .fertig .strich { background: linear-gradient(currentColor, currentColor) 0 58% / 100% 1.5px no-repeat; animation: strich .25s ease-out; } .fertig .posten-name { color: var(--blei); } @keyframes strich { from { background-size: 0 1.5px; } }
-.wer { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font: 650 .78rem/1 var(--text); background: var(--w); flex: none; margin-top: 9px; } .wer-a { --w: var(--himmel); } .wer-b { --w: var(--flieder); } .wer-k { --w: var(--rosa); }
+.wer { width: 1.625rem; height: 1.625rem; border-radius: 50%; display: inline-grid; place-items: center; font: 650 .78rem/1 var(--text); background: var(--w); flex: none; margin-top: 9px; } .wer-a { --w: var(--himmel); } .wer-b { --w: var(--flieder); } .wer-k { --w: var(--rosa); }
 .klebezettel { --R: 18px; --d: 16px; background: color-mix(in srgb, var(--sonne) 55%, var(--papier)); padding: var(--d); }
 .leerbald + .leerbald { margin-top: 16px; } .leerbald b, .leerbald span { display: block; } .leerbald b { font-weight: 600; } .leerbald span { font-size: .92rem; } .leerbald .knopf:not(.still) { background: var(--papier); } .leerbald .still { box-shadow: none; }
 
@@ -175,6 +178,8 @@ select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/200
   .seite > section { margin: 0 0 22px; } .seite :is(li, header, .karte, .klebezettel, .paar) { break-inside: avoid; } .seite :is(h2, h3, header) { break-after: avoid; }
 }
 @media (min-width: 860px) and (max-height: 760px) { .hefter { padding-top: max(12px, env(safe-area-inset-top)); padding-bottom: max(12px, env(safe-area-inset-bottom)); } .blatt, .rechts .blatt { padding-top: 22px; } }
+/* Große Textgröße am iPhone: Der Zähler rückt unter den Namen, damit Wörter ganz bleiben. */
+.gross .posten { flex-wrap: wrap; } .gross .haken { margin-top: 6px; } .gross .posten-text { flex-basis: 60%; } .gross .zaehler { order: 1; margin-left: 38px; } .gross .posten-name { hyphens: auto; -webkit-hyphens: auto; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .update { position: fixed; z-index: 6; bottom: calc(18px + env(safe-area-inset-bottom)); left: calc(50% + var(--tabs) / 2); translate: -50% 0; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - var(--tabs) - 28px); padding: 6px 6px 6px 18px; border-radius: 16px; background: var(--tinte); color: var(--papier); } .update button { min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--primaer); color: var(--auf-primaer); font-weight: 650; } body:has(> .update) .hinweis { bottom: calc(86px + env(safe-area-inset-bottom)); } body:has(> .update) .hinweis:not(.da) { transform: translate(-50%, 160px); }
 /* Schnellauswahl: feste Höhe, damit Suche und Filter beim Tippen nicht springen. */

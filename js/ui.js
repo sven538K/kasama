@@ -94,9 +94,11 @@ aktion('foto-gross', async el => {
 aktion('bild-zu', () => document.getElementById('bild').close());
 
 let uhr, rueck = null;
-export function hinweis(text, zurueck = null, dauer = zurueck ? 6000 : 3000) {
-  const h = document.getElementById('hinweis'); rueck = zurueck; clearTimeout(uhr);
+// Mit "Rückgängig" bleibt der Hinweis stehen, bis woanders getippt wird. Reine Meldungen gehen von selbst.
+export function hinweis(text, zurueck = null, dauer = 3000) {
+  const h = document.getElementById('hinweis'); rueck = zurueck; fotos.halte(Boolean(zurueck)); clearTimeout(uhr);
   h.innerHTML = `<span>${esc(text)}</span>${zurueck ? '<button data-a="zurueck">Rückgängig</button>' : ''}`;
-  h.classList.add('da'); uhr = setTimeout(() => h.classList.remove('da'), dauer);
+  h.classList.add('da'); if (!zurueck) uhr = setTimeout(() => h.classList.remove('da'), dauer);
 }
-aktion('zurueck', () => { rueck?.(); rueck = null; document.getElementById('hinweis').classList.remove('da'); });
+addEventListener('click', e => { if (!rueck || e.target.closest?.('#hinweis')) return; rueck = null; fotos.halte(false); document.getElementById('hinweis').classList.remove('da'); }, true);
+aktion('zurueck', () => { rueck?.(); rueck = null; fotos.halte(false); document.getElementById('hinweis').classList.remove('da'); });

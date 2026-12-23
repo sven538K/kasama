@@ -31,9 +31,10 @@ export const ungesendet = async () => (await tu('readonly', s => s.getAll())).fi
 export const istGesendet = f => tu('readwrite', s => s.put({ ...f, gesendet: true }));
 
 /* Löschen erst, wenn "Rückgängig" vorbei ist und nichts mehr auf das Foto zeigt. */
+let gehalten = false; export const halte = an => { gehalten = an; };
 export const verwerfe = ids => ids?.length && geraet.set('fotos-weg', [...geraet.get('fotos-weg', []), ...ids.map(id => ({ id, zeit: Date.now() }))]);
 export async function raeumeAuf(fern) {
-  const liste = geraet.get('fotos-weg', []); if (!liste.length) return;
+  const liste = geraet.get('fotos-weg', []); if (!liste.length || gehalten) return;
   const benutzt = new Set([...alle('termin'), ...alle('zettel')].flatMap(t => t.fotos || [])), bleibt = [];
   for (const f of liste) {
     if (benutzt.has(f.id)) continue;
