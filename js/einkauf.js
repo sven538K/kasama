@@ -12,9 +12,11 @@ const orte = () => sp.alle('ort').sort((a, b) => (a.reihe ?? 50) - (b.reihe ?? 5
 const ladenName = id => id ? sp.hol('laden', id)?.name || 'Laden' : 'Egal wo';
 const kaeufe = () => sp.alle('kauf');
 export const offeneArtikel = () => sp.alle('artikel').filter(a => !a.erledigt);
+// Einmaliges ("nur diesmal") steht nur auf der Einkaufsliste. Zur festen Auswahl und zum Vorrat gehört es nicht.
+const feste = () => sp.alle('produkt').filter(p => !p.einmalig);
 export const baldLeer = () => {
   const k = kaeufe(), drauf = new Set(offeneArtikel().map(a => a.produkt));
-  return sp.alle('produkt').map(p => ({ p, s: l.vorratStatus(p, k, heute()) })).filter(x => x.s?.bald && !drauf.has(x.p.id)).sort((a, b) => a.s.rest - b.s.rest);
+  return feste().map(p => ({ p, s: l.vorratStatus(p, k, heute()) })).filter(x => x.s?.bald && !drauf.has(x.p.id)).sort((a, b) => a.s.rest - b.s.rest);
 };
 const leerText = r => r > 1 ? `reicht noch etwa ${r} Tage` : r === 1 ? 'morgen vermutlich leer' : r === 0 ? 'heute vermutlich leer' : 'vermutlich schon leer';
 const plan = art => l.planeTouren(art, laeden(), orte());
@@ -72,7 +74,7 @@ function liste() {
 }
 
 function vorratSeite() {
-  const k = kaeufe(), alle = sp.alle('produkt').map(p => ({ p, s: l.vorratStatus(p, k, heute()) })).filter(x => x.s)
+  const k = kaeufe(), alle = feste().map(p => ({ p, s: l.vorratStatus(p, k, heute()) })).filter(x => x.s)
     .sort((a, b) => (a.s.rest ?? 999) - (b.s.rest ?? 999));
   return `<p class="einleitung">Sachen, die ihr täglich benutzt, aber selten kauft. Nach drei Käufen kennt die App euren Abstand.</p>
     <ul class="vorraete">${alle.map(({ p, s }) => `<li><button data-a="vorrat-auf" data-id="${esc(p.id)}"><b>${esc(p.name)} ${p.menge ? `<small>${esc(p.menge)}</small>` : ''}</b>
@@ -190,7 +192,7 @@ const einordnung = name => { const v = errate(name); return v ? { kat: v.kat, re
 const regal = p => (GRUPPEN[p.regal] || p.regal === 'eigene' || eigeneGruppen().has(p.regal) ? p.regal : null) || regalVon.get(p.id) || (GRUPPEN[p.kat] ? p.kat : 'eigene');
 // Aus der Gruppe folgt, welche Läden passen. Unveränderte Gruppe lässt die Angabe, wie sie ist.
 const katVon = (p, g) => g === regal(p) ? p.kat : KATEGORIEN[g] ? g : eigeneGruppen().get(g)?.kat || 'lebensmittel';
-const gruppenWahl = an => { const belegt = new Set(sp.alle('produkt').map(regal));
+const gruppenWahl = an => { const belegt = new Set(feste().map(regal));
   return Object.entries({ eigene: 'Eigene', ...gruppen() }).filter(([k]) => k === an || !eigeneGruppen().has(k) || belegt.has(k)).map(([k, t]) => `<option value="${esc(k)}" ${k === an ? 'selected' : ''}>${esc(t)}</option>`).join('') + '<option value="+">Neue Gruppe …</option>'; };
 // "Neue Gruppe …" in irgendeiner Auswahl: Namen erfragen, anlegen, gleich auswählen. Die Auswahl selbst merkt davon nichts.
 document.addEventListener('change', e => {
@@ -207,6 +209,8 @@ document.addEventListener('change', e => {
 }, true);
 // Eier lagen anfangs im Kühlregal. Wo das noch gespeichert ist, ziehen sie einmal um, danach gilt eure Wahl.
 if (!sp.geraet.get('eier-umgezogen')) { if (sp.hol('produkt', 'p-eier')?.regal === 'kuehl') sp.aendere('produkt', 'p-eier', { regal: 'brot' }); sp.geraet.set('eier-umgezogen', true); }
+// Aus "nur diesmal" wird ein fester Artikel, gleich in der passenden Gruppe.
+function immerAnbieten(p) { sp.aendere('produkt', p.id, { einmalig: false }); const o = p.regal ? {} : einordnung(p.name); if (o.regal) ordneEin(p, o.regal); }
 function ordneEin(p, g) {
   const kat = katVon(p, g); sp.aendere('produkt', p.id, { regal: g, kat });
   offeneArtikel().filter(a => a.produkt === p.id).forEach(a => sp.aendere('artikel', a.id, { kat }));
@@ -226,40 +230,46 @@ function fenster(titel, inhalt, knoepfe, tipp) {
 /* fertig(null) nach dem Speichern, fertig({ p, drauf }) nach dem Löschen. */
 function bearbeiteProdukt(p, fertig) {
   const drauf = () => offeneArtikel().filter(a => a.produkt === p.id);
-  const { f, zu } = fenster(`${p.name} bearbeiten`, `<label class="feld"><span>Name</span><input name="name" maxlength="60" autocomplete="off" value="${esc(p.name)}"></label><label class="feld"><span>Gehört zu</span><select name="gruppe">${gruppenWahl(regal(p))}</select></label>`,
+  const { f, zu } = fenster(`${p.name} bearbeiten`, `<label class="feld"><span>Name</span><input name="name" maxlength="60" autocomplete="off" value="${esc(p.name)}"></label><label class="feld"><span>Gehört zu</span><select name="gruppe">${gruppenWahl(regal(p))}</select></label><label class="schalter"><input type="checkbox" name="immer" ${p.einmalig ? '' : 'checked'}><span>Immer anbieten</span></label>`,
     '<button type="button" class="knopf still loesch" data-t="weg">Löschen</button><button type="button" class="knopf stark" data-t="ok">Speichern</button>', t => {
       if (t === 'weg') { const von = drauf(); von.forEach(a => { sp.loesche('artikel', a.id); vergiss(a.id); }); const alt = sp.loesche('produkt', p.id); zu(); if (alt) fertig({ p: alt, drauf: von }); return; }
-      const n = f.querySelector('input').value.trim(), g = f.querySelector('select').value;
-      if (!n || sp.alle('produkt').some(x => x.id !== p.id && l.slug(x.name) === l.slug(n))) { zu.fehler(n ? `${n} gibt es schon.` : 'Wie heißt der Artikel?'); return; }
+      const n = f.querySelector('[name=name]').value.trim(), g = f.querySelector('select').value, immer = f.querySelector('[name=immer]').checked;
+      if (!n || feste().some(x => x.id !== p.id && l.slug(x.name) === l.slug(n))) { zu.fehler(n ? `${n} gibt es schon.` : 'Wie heißt der Artikel?'); return; }
       if (n !== p.name) { sp.aendere('produkt', p.id, { name: n }); drauf().forEach(a => sp.aendere('artikel', a.id, { name: n })); }
       if (g !== regal(p)) ordneEin(p, g);
+      if (immer && p.einmalig) immerAnbieten(sp.hol('produkt', p.id)); else if (!immer && !p.einmalig) sp.aendere('produkt', p.id, { einmalig: true });
       zu(); fertig(null);
     });
+  // Was es nur einmal gibt, braucht keine Gruppe.
+  const an = f.querySelector('[name=immer]'), zeig = () => { f.querySelector('select').closest('.feld').hidden = !an.checked; }; an.addEventListener('change', zeig); zeig();
 }
 aktion('auswahl', () => {
   let suche = '', neu = new Set(), frisch = null, ordnen = false, weg = null /* zuletzt gelöscht, für Rückgängig */; const filter = new Set();
   const entfernt = new Map(); // Versehentlich abgewählt? Nochmal tippen holt den Eintrag samt Angaben zurück.
   const chip = (p, drauf) => `<button type="button" class="chip" data-p="${esc(p.id)}" aria-pressed="${drauf.has(p.id)}">${esc(p.name)}</button>`;
-  const treffer = q => sp.alle('produkt').filter(p => l.slug(p.name).includes(q) || p.marken?.some(m => l.slug(m).includes(q)))
+  // Einmaliges ist hier nur zu sehen, solange es auf der Einkaufsliste steht.
+  const produkte = () => { const drauf = new Set(offeneArtikel().map(a => a.produkt)); return sp.alle('produkt').filter(p => !p.einmalig || drauf.has(p.id)); };
+  const treffer = q => produkte().filter(p => l.slug(p.name).includes(q) || p.marken?.some(m => l.slug(m).includes(q)))
     .sort((a, b) => l.slug(b.name).startsWith(q) - l.slug(a.name).startsWith(q)).slice(0, 24);
   const inhalt = () => {
-    const alle = sortiertNachRegal(sp.alle('produkt')), drauf = new Set(offeneArtikel().map(a => a.produkt)), q = l.slug(suche);
+    const alle = sortiertNachRegal(produkte()), drauf = new Set(offeneArtikel().map(a => a.produkt)), q = l.slug(suche);
     const chips = ps => `<div class="chips">${ps.map(p => chip(p, drauf)).join('')}</div>`;
     if (suche.trim()) return `<div class="chips">${treffer(q).map(p => chip(p, drauf)).join('')}${alle.some(p => l.slug(p.name) === q) ? '' : `<button type="button" class="chip neu" data-neu>${esc(suche.trim())} neu anlegen</button>`}</div>`;
     const zeile = p => `<label class="einordnen"><b>${esc(p.name)}</b><select data-g="${esc(p.id)}" aria-label="${esc(p.name)} gehört zu">${gruppenWahl(regal(p)).replace('>Eigene<', '>Wozu gehört das?<')}</select></label>`;
     const f = frisch && sp.hol('produkt', frisch);
     return (weg ? `<p class="wegzeile"><span>${esc(weg.p.name)} gelöscht</span><button type="button" class="textknopf" data-holen>Rückgängig</button></p>` : sp.geraet.get('halten-bekannt') ? '' : '<p class="tipp">Gedrückt halten, um einen Artikel zu bearbeiten oder zu löschen.</p>')
-      + (f ? zeile(f) : '') + faecher(alle).filter(([k]) => !filter.size || filter.has(k)).map(([k, t, ps]) => k === 'eigene'
+      + (!f ? '' : f.einmalig ? `<label class="einordnen einmal"><b>${esc(f.name)} <small>nur diesmal</small></b><span class="schalter"><input type="checkbox" data-immer="${esc(f.id)}"><span>Immer anbieten</span></span></label>` : zeile(f)) + faecher(alle).filter(([k]) => !filter.size || filter.has(k)).map(([k, t, ps]) => k === 'eigene'
       ? `<section><div class="eigenkopf"><h3>${t}</h3><button type="button" class="textknopf" data-ordnen>${ordnen ? 'Fertig sortiert' : 'Einsortieren'}</button></div>${ordnen ? ps.map(zeile).join('') : chips(ps)}</section>`
       : `<section><h3>${esc(t)}</h3>${chips(ps)}</section>`).join('');
   };
   // Nur Gruppen, in denen etwas liegt. "Kauft ihr oft" erst, wenn es sich lohnt.
-  const faecher = alle => {
+  const faecher = alles => {
+    const alle = alles.filter(p => !p.einmalig);
     const gekauft = new Set(kaeufe().map(k => k.produkt)), oft = l.schnellwahl(alle.filter(p => gekauft.has(p.id)), kaeufe(), heute(), 12);
-    return [['oft', 'Kauft ihr oft', oft.length > 3 ? oft : []], ['eigene', 'Eigene', alle.filter(p => regal(p) === 'eigene')], ...Object.entries(gruppen()).map(([k, t]) => [k, t, alle.filter(p => regal(p) === k)])]
+    return [['einmal', 'Nur diesmal', alles.filter(p => p.einmalig)], ['oft', 'Kauft ihr oft', oft.length > 3 ? oft : []], ['eigene', 'Eigene', alle.filter(p => regal(p) === 'eigene')], ...Object.entries(gruppen()).map(([k, t]) => [k, t, alle.filter(p => regal(p) === k)])]
       .filter(x => x[2].length);
   };
-  const kreuze = () => faecher(sortiertNachRegal(sp.alle('produkt'))).map(([k, t]) => `<label class="schalter"><input type="checkbox" value="${k}" ${filter.has(k) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('');
+  const kreuze = () => faecher(sortiertNachRegal(produkte())).map(([k, t]) => `<label class="schalter"><input type="checkbox" value="${k}" ${filter.has(k) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('');
   zettel({ titel: 'Was braucht ihr?', knopf: 'Fertig', speichern: () => {},
     inhalt: `<div class="auswahl"><div class="suchzeile"><input type="search" id="suche" enterkeyhint="done" autocomplete="off" placeholder="Suchen oder neu aufschreiben" aria-label="Suchen oder neu aufschreiben" maxlength="60"><button type="button" class="filterknopf" aria-label="Filter" aria-expanded="false" aria-controls="filter">${icon('filter')}<b hidden></b></button>
       <div class="filter" id="filter" role="group" aria-label="Nur zeigen" hidden><div id="kreuze">${kreuze()}</div><button type="button" class="knopf still" data-alles disabled>Alles zeigen</button></div></div><div id="regale">${inhalt()}</div></div>` });
@@ -289,13 +299,14 @@ aktion('auswahl', () => {
   const leeren = () => { feld.value = suche = ''; regale.innerHTML = inhalt(); };
   // Nach dem Anlegen oder Einsortieren können Gruppen dazukommen oder leer werden.
   const neuZeigen = () => {
-    const da = new Set(faecher(sp.alle('produkt')).map(x => x[0]));
+    const da = new Set(faecher(produkte()).map(x => x[0]));
     d.querySelector('#kreuze').innerHTML = kreuze(); [...filter].filter(k => !da.has(k)).forEach(k => filter.delete(k)); filtern(); zeig();
   };
   regale.addEventListener('change', e => {
+    const fest = sp.hol('produkt', e.target.dataset.immer); if (fest) { immerAnbieten(fest); neuZeigen(); return; }
     const p = sp.hol('produkt', e.target.dataset.g); if (!p) return;
     ordneEin(p, e.target.value); if (frisch === p.id) frisch = null;
-    if (!sp.alle('produkt').some(x => regal(x) === 'eigene')) ordnen = false;
+    if (!feste().some(x => regal(x) === 'eigene')) ordnen = false;
     const oben = d.querySelector('.zettel-inhalt').scrollTop; neuZeigen(); d.querySelector('.zettel-inhalt').scrollTop = oben;
   });
   const anlegen = () => {
@@ -303,9 +314,11 @@ aktion('auswahl', () => {
     const ts = treffer(q), da = ts.find(p => l.slug(p.name) === q) || (ts.length === 1 ? ts[0] : null);
     let p = da;
     if (!p) {
-      const limo = l.LIMO.test(q), id = 'p-' + (q || sp.neueId());
+      const limo = l.LIMO.test(q), belegt = sp.hol('produkt', 'p-' + q);
+      // Heißt der Artikel mit dieser Kennung inzwischen anders, bekommt der neue eine eigene.
+      const id = 'p-' + (!q || belegt && l.slug(belegt.name) !== q ? sp.neueId() : q);
       // Einen gelöschten mitgelieferten Artikel gibt es so zurück, wie er war.
-      sp.setze('produkt', PRODUKTE.find(x => x.id === id) || { name: n[0].toUpperCase() + n.slice(1), kat: limo ? 'getraenke' : 'lebensmittel', laden: null, ...(limo ? {} : einordnung(n)) }, id); p = sp.hol('produkt', id);
+      sp.setze('produkt', PRODUKTE.find(x => x.id === id) || { name: n[0].toUpperCase() + n.slice(1), kat: limo ? 'getraenke' : 'lebensmittel', laden: null, ...(!limo && errate(n) ? { kat: errate(n).kat } : {}), einmalig: true }, id); p = sp.hol('produkt', id);
     }
     if (!offeneArtikel().some(a => a.produkt === p.id)) dazu(p);
     frisch = !da || regal(p) === 'eigene' ? p.id : null;
@@ -333,8 +346,8 @@ aktion('auswahl', () => {
     if (e.target.closest('[data-neu]')) { anlegen(); return; }
     if (e.target.closest('[data-ordnen]')) {
       // Was wir erkennen, sortiert sich selbst ein. Nur der Rest bleibt zum Aussuchen stehen.
-      if (!ordnen) for (const p of sp.alle('produkt').filter(p => regal(p) === 'eigene')) { const o = einordnung(p.name); if (o.regal) ordneEin(p, o.regal); }
-      ordnen = !ordnen && sp.alle('produkt').some(p => regal(p) === 'eigene'); frisch = null; neuZeigen(); return;
+      if (!ordnen) for (const p of feste().filter(p => regal(p) === 'eigene')) { const o = einordnung(p.name); if (o.regal) ordneEin(p, o.regal); }
+      ordnen = !ordnen && feste().some(p => regal(p) === 'eigene'); frisch = null; neuZeigen(); return;
     }
     const p = sp.hol('produkt', e.target.closest('[data-p]')?.dataset.p); if (!p) return;
     const drauf = offeneArtikel().filter(a => a.produkt === p.id);
@@ -380,7 +393,7 @@ aktion('vorrat-auf', el => {
     speichern: w => {
       const id = p?.id || 'p-' + l.slug(w.name), basis = sp.hol('produkt', id) || { name: w.name, kat: 'haushalt', laden: null, ...einordnung(w.name) };
       const tage = w.zahl ? Math.round(+w.zahl * { t: 1, w: 7, m: 30 }[w.einheit]) : null;
-      sp.setze('produkt', { ...basis, menge: w.menge, intervall: tage, vorrat: !w.aus, pauseBis: null }, id);
+      sp.setze('produkt', { ...basis, ...(basis.einmalig ? { einmalig: false, ...einordnung(basis.name) } : {}), menge: w.menge, intervall: tage, vorrat: !w.aus, pauseBis: null }, id);
       if (w.gekauft) sp.setze('kauf', { produkt: id, datum: w.gekauft, menge: w.menge }, `kauf-${id}-${w.gekauft}`);
       hinweis('Gespeichert');
     } });
