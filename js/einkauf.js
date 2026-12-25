@@ -254,7 +254,7 @@ aktion('auswahl', () => {
   const inhalt = () => {
     const alle = sortiertNachRegal(produkte()), drauf = new Set(offeneArtikel().map(a => a.produkt)), q = l.slug(suche);
     const chips = ps => `<div class="chips">${ps.map(p => chip(p, drauf)).join('')}</div>`;
-    if (suche.trim()) return `<div class="chips">${treffer(q).map(p => chip(p, drauf)).join('')}${alle.some(p => l.slug(p.name) === q) ? '' : `<button type="button" class="chip neu" data-neu>${esc(suche.trim())} neu anlegen</button>`}</div>`;
+    if (suche.trim()) return `<div class="chips">${treffer(q).map(p => chip(p, drauf)).join('')}${alle.some(p => l.slug(p.name) === q) ? '' : `<button type="button" class="chip neu" data-neu>${esc(suche.trim())} auf die Liste</button>`}</div>`;
     const zeile = p => `<label class="einordnen"><b>${esc(p.name)}</b><select data-g="${esc(p.id)}" aria-label="${esc(p.name)} gehört zu">${gruppenWahl(regal(p)).replace('>Eigene<', '>Wozu gehört das?<')}</select></label>`;
     const f = frisch && sp.hol('produkt', frisch);
     return (weg ? `<p class="wegzeile"><span>${esc(weg.p.name)} gelöscht</span><button type="button" class="textknopf" data-holen>Rückgängig</button></p>` : sp.geraet.get('halten-bekannt') ? '' : '<p class="tipp">Gedrückt halten, um einen Artikel zu bearbeiten oder zu löschen.</p>')
@@ -271,7 +271,7 @@ aktion('auswahl', () => {
   };
   const kreuze = () => faecher(sortiertNachRegal(produkte())).map(([k, t]) => `<label class="schalter"><input type="checkbox" value="${k}" ${filter.has(k) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('');
   zettel({ titel: 'Was braucht ihr?', knopf: 'Fertig', speichern: () => {},
-    inhalt: `<div class="auswahl"><div class="suchzeile"><input type="search" id="suche" enterkeyhint="done" autocomplete="off" placeholder="Suchen oder neu aufschreiben" aria-label="Suchen oder neu aufschreiben" maxlength="60"><button type="button" class="filterknopf" aria-label="Filter" aria-expanded="false" aria-controls="filter">${icon('filter')}<b hidden></b></button>
+    inhalt: `<div class="auswahl"><div class="suchzeile"><input type="search" id="suche" enterkeyhint="done" autocomplete="off" placeholder="Suchen oder aufschreiben" aria-label="Suchen oder aufschreiben" maxlength="60"><button type="button" class="filterknopf" aria-label="Filter" aria-expanded="false" aria-controls="filter">${icon('filter')}<b hidden></b></button>
       <div class="filter" id="filter" role="group" aria-label="Nur zeigen" hidden><div id="kreuze">${kreuze()}</div><button type="button" class="knopf still" data-alles disabled>Alles zeigen</button></div></div><div id="regale">${inhalt()}</div></div>` });
   const d = document.getElementById('zettel'), feld = d.querySelector('#suche'), regale = d.querySelector('#regale'), fertig = d.querySelector('button[value=ok]');
   const auf = d.querySelector('.filterknopf'), liste = d.querySelector('#filter'), zahl = auf.querySelector('b');
