@@ -76,6 +76,12 @@ let gewarnt = false;
 addEventListener('abgleich', () => { if (zustand.abgelehnt && !gewarnt) { gewarnt = true; hinweis('Euer Schlüssel ist abgelaufen. Trag in den Einstellungen einen neuen ein.', null, 12000); } });
 sp.beiAenderung(zeichne); addEventListener('mitteilungen', zeichne);
 zettelStarten(); zeichne(); starten();
+// Einmal je Handy, und erst wenn die App wirklich zu sehen ist.
+function umzugMelden() {
+  if (document.hidden || einst.brauchtEinrichtung() || sp.geraet.get('umzug')) return;
+  sp.geraet.set('umzug', true); hinweis('Umzug war erfolgreich', null, 8000);
+}
+umzugMelden(); document.addEventListener('visibilitychange', umzugMelden);
 import('./abgleich.js').then(a => { if (!a.eingerichtet) raeumeAuf().catch(() => {}); });
 navigator.storage?.persist?.();
 updatesStarten();
